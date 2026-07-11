@@ -27,13 +27,13 @@ constexpr const double PI = 3.141592653589793;
 // ============================================================
 // Constants
 // ============================================================
-constexpr const int BOARD_WIDTH = 800;             
-constexpr const int BOARD_HEIGHT = 600;
-constexpr const int WIDE_BOARD_WIDTH = 1300;         // antes 1300, posiblemente devolver
+constexpr const int BOARD_WIDTH = 800;     //800        
+constexpr const int BOARD_HEIGHT = 600;     // 600
+constexpr const int WIDE_BOARD_WIDTH = 1025;         // antes 1300, posiblemente devolver
 constexpr const int BOARD_OFFSET = 0; 
-constexpr const int BOARD_BG_OFFSET = 0;  // Offset independiente para el fondo, Nueva var
-constexpr const int BOARD_EDGE = 0;      //ANTES 110 positivo, posiblemente devolver, los zombies la usan para llegar a la casa, y ganaban antes de tiempo
-constexpr const int BOARD_IMAGE_WIDTH_OFFSET = 1400; 
+constexpr const int BOARD_BG_OFFSET = 0;  // Offset independiente para el fondo, 0 
+constexpr const int BOARD_EDGE = -110;      //ANTES 110 positivo, posiblemente devolver, los zombies la usan para llegar a la casa, y ganaban antes de tiempo
+constexpr const int BOARD_IMAGE_WIDTH_OFFSET = 1400; //1400
 constexpr const int BOARD_ICE_START = 800;
 constexpr const int LAWN_XMIN = 250;
 constexpr const int LAWN_YMIN = 80;

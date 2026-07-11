@@ -415,7 +415,7 @@ void LawnMower::SquishMower()
 
 Rect LawnMower::GetLawnMowerAttackRect()
 {
-    return Rect(mPosX, mPosY, 300, 80); // 50 original, se movio a 250 para aumentate el rango de ataque del cortacesped
+    return Rect(mPosX, mPosY, 50, 80); // 50 original, se movio a 250 para aumentate el rango de ataque del cortacesped
 }//comprobar que llega el 300
 
 void LawnMower::EnableSuperMower(bool theEnable) // Is theEnable being unused a bug?
