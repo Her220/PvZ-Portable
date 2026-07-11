@@ -31,10 +31,10 @@ void LawnMower::LawnMowerInitialize(int theRow)
 {
     mApp = (LawnApp*)gSexyAppBase;
     mRow = theRow;
-    mPosX = -160.0f;
+    mPosX = 50.0f; //50 original
     mBoard = mApp->mBoard;
     mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, theRow, 0);
-    mPosY = mBoard->GetPosYBasedOnRow(mPosX + 40.0f, theRow) + 23.0f;
+    mPosY = mBoard->GetPosYBasedOnRow(mPosX + LAWN_XMIN, theRow) + 23.0f;
     mDead = false;
     mMowerState = LawnMowerState::MOWER_READY;
     mVisible = true;
@@ -87,7 +87,7 @@ void LawnMower::LawnMowerInitialize(int theRow)
 void LawnMower::UpdatePool()
 {
     bool isPoolRange = false;
-    if (mPosX > 26.0f && mPosX < 660.0f)
+    if (mPosX > 236.0f && mPosX < 870.0f) // antes 26 y 660
     {
         isPoolRange = true;
     }
@@ -190,7 +190,7 @@ void LawnMower::Update()
     if (mMowerState == LawnMowerState::MOWER_ROLLING_IN)
     {
         mRollingInCounter++;
-        mPosX = TodAnimateCurveFloat(0, 100, mRollingInCounter, -160.0f, -21.0f, TodCurves::CURVE_EASE_IN_OUT);
+        mPosX = TodAnimateCurveFloat(0, 100, mRollingInCounter, 260.0f, 399.0f, TodCurves::CURVE_EASE_IN_OUT); //originalemte (derecha 50, 189)
         if (mRollingInCounter == 100)
         {
             mMowerState = LawnMowerState::MOWER_READY;
@@ -248,13 +248,13 @@ void LawnMower::Update()
         aSpeed = TodAnimateCurveFloat(50, 0, mChompCounter, aSpeed, 1.0f, TodCurves::CURVE_BOUNCE_SLOW_MIDDLE);
     }
     mPosX += aSpeed;
-    mPosY = mBoard->GetPosYBasedOnRow(mPosX + 40.0f, mRow) + 23.0f;
+    mPosY = mBoard->GetPosYBasedOnRow(mPosX + LAWN_XMIN, mRow) + 23.0f;
 
     if (mMowerType == LawnMowerType::LAWNMOWER_POOL)
     {
         UpdatePool();
     }
-    if (mMowerType == LawnMowerType::LAWNMOWER_LAWN && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mPosX > 50.0f)
+    if (mMowerType == LawnMowerType::LAWNMOWER_LAWN && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mPosX > 260.0f) // antes 50
     {
         Reanimation* aSplashReanim = mApp->AddReanimation(mPosX, mPosY + 25.0f, mRenderOrder + 1, ReanimationType::REANIM_SPLASH);
         aSplashReanim->OverrideScale(1.2f, 0.8f);
@@ -415,8 +415,8 @@ void LawnMower::SquishMower()
 
 Rect LawnMower::GetLawnMowerAttackRect()
 {
-    return Rect(mPosX, mPosY, 50, 80);
-}
+    return Rect(mPosX, mPosY, 300, 80); // 50 original, se movio a 250 para aumentate el rango de ataque del cortacesped
+}//comprobar que llega el 300
 
 void LawnMower::EnableSuperMower(bool theEnable) // Is theEnable being unused a bug?
 {

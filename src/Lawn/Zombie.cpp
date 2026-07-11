@@ -111,7 +111,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 
     mFromWave = theFromWave;
     mRow = theRow;
-    mPosX = 780 + Rand(ZOMBIE_START_RANDOM_OFFSET);
+    mPosX = 1000 + Rand(ZOMBIE_START_RANDOM_OFFSET); // Aqui se cambia el spawn, ahora corregido antes (780)
     mPosY = GetPosYBasedOnRow(theRow);
     mVelX = 0.0f;
     mVelZ = 0.0f;
@@ -2656,7 +2656,7 @@ void Zombie::UpdateZombieDigger()
 {
     if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING)
     {
-        if (mPosX < 10.0f)
+        if (mPosX < 220.0f)
         {
             mAltitude = -120.0f;
             mZombiePhase = ZombiePhase::PHASE_DIGGER_RISING;
@@ -4405,24 +4405,24 @@ void Zombie::UpdateActions()
 
 void Zombie::CheckForBoardEdge()
 {
-    if (IsWalkingBackwards() && mPosX > 850.0f)
+    if (IsWalkingBackwards() && mPosX > 1060.0f)
     {
         DieNoLoot();
         return;
     }
 
-    int aEdgeX = BOARD_EDGE;
+    int aEdgeX = BOARD_EDGE + 210; // BORRAR AHORITA 
     if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_POLEVAULTER)
     {
-        aEdgeX = -150;
+        aEdgeX = 60;
     }
     else if (mZombieType == ZombieType::ZOMBIE_CATAPULT || mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
     {
-        aEdgeX = -175;
+        aEdgeX = 35;
     }
     else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER || mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_SNORKEL)
     {
-        aEdgeX = -130;
+        aEdgeX = 80;
     }
 
     if (mX <= aEdgeX && mHasHead)
