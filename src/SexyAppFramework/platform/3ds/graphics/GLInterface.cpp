@@ -1399,10 +1399,11 @@ void GLInterface::UpdateViewport()
 
 	int viewport_x = 0;
 	int viewport_y = 0;
-	int width = 320;
-	int height = 240;
+	int width = mApp->mWidth; // (320)
+	int height = mApp->mHeight; // (240)
 	int viewport_width = width;
 	int viewport_height = height;
+	/*
 	if (width * 3 > height * 4)
 	{
 		viewport_width = height * 4 / 3;
@@ -1413,8 +1414,9 @@ void GLInterface::UpdateViewport()
 		viewport_height = width * 3 / 4;
 		viewport_y = (height - viewport_height) / 2;
 	}
-	C3D_SetViewport(viewport_x, viewport_y, viewport_width, viewport_height);
-	mPresentationRect = Rect( viewport_x, viewport_y, viewport_width, viewport_height );
+	*/
+	C3D_SetViewport(0, 0, width,height); //glViewport(viewport_x, viewport_y, viewport_width, viewport_height);
+	mPresentationRect = Rect( 0, 0, width, height ); //React( viewport_x, viewport_y, viewport_width, viewport_height );
 
 	//glClear(GL_COLOR_BUFFER_BIT);
 }

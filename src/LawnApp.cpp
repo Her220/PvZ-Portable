@@ -2059,7 +2059,7 @@ void LawnApp::ButtonDepress(int theId)
 // GOTY @Patoke: 0x4535CD
 void LawnApp::CenterDialog(Dialog* theDialog, int theWidth, int theHeight)
 {
-	theDialog->Resize((BOARD_WIDTH - theWidth) / 2, (BOARD_HEIGHT - theHeight) / 2, theWidth, theHeight);
+	theDialog->Resize((gLawnApp->mWidth - theWidth) / 2, (gLawnApp->mHeight - theHeight) / 2, theWidth, theHeight);
 }
 
 // GOTY @Patoke: 0x456B00

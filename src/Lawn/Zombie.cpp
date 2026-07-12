@@ -9227,7 +9227,7 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
     {
     case BackgroundType::BACKGROUND_1_DAY:
     case BackgroundType::BACKGROUND_2_NIGHT:
-        g->ClipRect(-123 - mX, -mY, BOARD_WIDTH, BOARD_HEIGHT);
+        g->ClipRect(-123 - mX, -mY, BOARD_WIDTH, BOARD_HEIGHT);//TALVEZ cambiar 
         break;
     case BackgroundType::BACKGROUND_3_POOL:
     case BackgroundType::BACKGROUND_4_FOG:

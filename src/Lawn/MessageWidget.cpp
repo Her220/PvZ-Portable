@@ -439,7 +439,7 @@ void MessageWidget::Draw(Graphics* g)
 		if (aRectHeight > 0)
 		{
 			aOutlineColor = Color(0, 0, 0, 128);
-			Rect aRect(0, aPosY, BOARD_WIDTH, aRectHeight);
+			Rect aRect(0, aPosY, mApp->mWidth, aRectHeight); // mAPp->mWidth era BOARD_WIDTH
 			g->SetColor(aOutlineColor);
 			g->FillRect(aRect);
 

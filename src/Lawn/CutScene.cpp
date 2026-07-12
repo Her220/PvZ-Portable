@@ -1225,22 +1225,22 @@ void CutScene::AnimateBoard()
 			mApp->PlayFoley(FoleyType::FOLEY_DIGGER);
 			if (mBoard->mLevel == 1)
 			{
-				mApp->AddReanimation(210, 0, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL); // TODO SE MODIFICO EMPEZABA MUY ATRAS EL DESENROLLADO NO LO VOY A COMENTAR EL ORIGINAL
-				mApp->AddTodParticle(245, 348, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
-			}
+				mApp->AddReanimation(220, 0, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL); // TODO SE MODIFICO EMPEZABA MUY ATRAS EL DESENROLLADO NO LO VOY A COMENTAR EL ORIGINAL
+				mApp->AddTodParticle(255, 348, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+			} // por alguna razon el sumar delta no fue suficiente y se desfasa al final?????, parece que van a diferentes velocidades, al final es original + delta + 10 y funciono?
 			else if (mBoard->mLevel == 2)
 			{
-				mApp->AddReanimation(210, -102, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL); // TODO SE MODIFICO EMPEZABA MUY ATRAS EL DESENROLLADO NO LO VOY A COMENTAR EL ORIGINAL
-				mApp->AddReanimation(210, 111, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
-				mApp->AddTodParticle(245, 246, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
-				mApp->AddTodParticle(245, 459, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(220, -102, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL); // TODO SE MODIFICO EMPEZABA MUY ATRAS EL DESENROLLADO NO LO VOY A COMENTAR EL ORIGINAL
+				mApp->AddReanimation(220, 111, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
+				mApp->AddTodParticle(255, 246, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddTodParticle(255, 459, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
 			}// los cuatro primeros números (0, 0, 35, 35) pasan a +delta, los segundos (-102, 111, 246, 459) no se tocan
 			else if (mBoard->mLevel == 4)
 			{
-				mApp->AddReanimation(207, -198, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL); // TODO SE MODIFICO EMPEZABA MUY ATRAS EL DESENROLLADO NO LO VOY A COMENTAR EL ORIGINAL
-				mApp->AddReanimation(207, 203, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
-				mApp->AddTodParticle(242, 150, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
-				mApp->AddTodParticle(242, 511, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(217, -198, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL); // TODO SE MODIFICO EMPEZABA MUY ATRAS EL DESENROLLADO NO LO VOY A COMENTAR EL ORIGINAL
+				mApp->AddReanimation(217, 203, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
+				mApp->AddTodParticle(252, 150, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddTodParticle(252, 511, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
 			}// -3 y 32 pasan a (-3+delta) y (32+delta), el resto queda igual
 		}
 
@@ -2150,8 +2150,8 @@ void CutScene::UpdateUpsell()
 	{
 		if (!mCrazyDaveCountDown)
 		{
-			mBoard->mStoreButton->Resize(510, 420, 210, 46);
-			mBoard->mMenuButton->Resize(510, 480, 210, 46);
+			mBoard->mStoreButton->Resize(510, 420, 210, 46); //cambiar 
+			mBoard->mMenuButton->Resize(510, 480, 210, 46); //cambiar
 			mBoard->mMenuButton->mBtnNoDraw = false;
 			mBoard->mStoreButton->mBtnNoDraw = false;
 		}
@@ -2289,7 +2289,7 @@ void CutScene::DrawUpsell(Graphics* g)
 
 void CutScene::UpdateIntro()
 {
-	mBoard->Move(-TodAnimateCurve(TimeIntro_PanRightStart, TimeIntro_PanRightEnd, mCutsceneTime, -100, 100, TodCurves::CURVE_LINEAR), 0);
+	mBoard->Move(-TodAnimateCurve(TimeIntro_PanRightStart, TimeIntro_PanRightEnd, mCutsceneTime, 0, 100, TodCurves::CURVE_LINEAR), 0); //antes valor inical de -100 causaba un rectangulo a la izquierda durante la intro
 
 	if (mCutsceneTime == 10)
 	{
@@ -2325,7 +2325,7 @@ void CutScene::DrawIntro(Graphics* g)
 	if (mCutsceneTime <= TimeIntro_PanRightStart || mCutsceneTime > TimeIntro_FadeOutEnd)
 	{
 		g->SetColor(Color::Black);
-		g->FillRect(-mBoard->mX, -mBoard->mY, BOARD_WIDTH, BOARD_HEIGHT);
+		g->FillRect(-mBoard->mX, -mBoard->mY, mApp->mWidth, BOARD_HEIGHT); //cambiado desde BOARD_WIDTH a mApp->mWidth para el corte negro de la presentacion
 	}
 
 	// 绘制“PopCap Games 出品”字样
@@ -2339,8 +2339,8 @@ void CutScene::DrawIntro(Graphics* g)
 		TodDrawString(
 			g, 
 			"[INTRO_PRESENTS]", 
-			BOARD_WIDTH / 2 - mBoard->mX, 
-			310 - mBoard->mY, 
+			mApp->mWidth / 2 - mBoard->mX, 
+			310 - mBoard->mY, //cambiado desde BOARD_WIDTH para centrar poccap presents
 			FONT_BRIANNETOD32,
 			Color(255, 255, 255, anAlpha), 
 			DrawStringJustification::DS_ALIGN_CENTER
@@ -2352,8 +2352,8 @@ void CutScene::DrawIntro(Graphics* g)
 	{
 		float aScale = TodAnimateCurveFloat(TimeIntro_LogoStart, TimeIntro_LogoEnd, mCutsceneTime, 5, 1, TodCurves::CURVE_EASE_OUT);
 		float aCenter = aScale * 0.5;
-		int aOffsetX = BOARD_WIDTH / 2 - mBoard->mX, aOffsetY = BOARD_HEIGHT / 2 - mBoard->mY;
-		Rect aRect(aOffsetX - BOARD_WIDTH * aCenter, aOffsetY - 75 * aScale, BOARD_WIDTH * aScale, 150 * aScale);
+		int aOffsetX = mApp->mWidth / 2 - mBoard->mX, aOffsetY = BOARD_HEIGHT / 2 - mBoard->mY; //cambiado desde BOARD_WIDTH para centrar LOGO PVZ INTRO
+		Rect aRect(aOffsetX - mApp->mWidth * aCenter, aOffsetY - 75 * aScale, mApp->mWidth * aScale, 150 * aScale); // cambiado para extender la barra semitransparente del logo PVZ INTRO
 		g->SetColor(Color(0, 0, 0, 128));
 		g->FillRect(aRect);
 		Image* aImage = IMAGE_PVZ_LOGO;
@@ -2363,7 +2363,7 @@ void CutScene::DrawIntro(Graphics* g)
 	if (mCutsceneTime > TimeIntro_FadeOut && mCutsceneTime <= TimeIntro_FadeOutEnd)
 	{
 		g->SetColor(Color(0, 0, 0, TodAnimateCurve(TimeIntro_FadeOut, TimeIntro_FadeOutEnd, mCutsceneTime, 0, 255, TodCurves::CURVE_LINEAR)));
-		g->FillRect(-mBoard->mX, -mBoard->mY, BOARD_WIDTH, BOARD_HEIGHT);
+		g->FillRect(-mBoard->mX, -mBoard->mY, mApp->mWidth, BOARD_HEIGHT); // cambiado desde BOARD_WIDTH a mApp->mWidth para eliminar el rectangulo a la derecha durante el fade out de la intro
 	}
 }
 

@@ -2884,6 +2884,7 @@ int SexyAppBase::InitGLInterface()
 	{
 		mScreenBounds.mX = ( mWidth - mGLInterface->mWidth ) / 2;
 		mScreenBounds.mY = ( mHeight - mGLInterface->mHeight ) / 2;
+		
 		mScreenBounds.mWidth = mGLInterface->mWidth;
 		mScreenBounds.mHeight = mGLInterface->mHeight;
 		mWidgetManager->Resize(mScreenBounds, mGLInterface->mPresentationRect);

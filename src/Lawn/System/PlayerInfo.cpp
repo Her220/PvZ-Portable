@@ -211,7 +211,7 @@ void PlayerInfo::DeleteUserFiles()
 
 void PlayerInfo::Reset()
 {
-	mLevel = 1;
+	mLevel = 51; //TESTEO DEVOLVER
 	mCoins = 0;
 	mFinishedAdventure = 0;
 	memset(mChallengeRecords, 0, sizeof(mChallengeRecords));
@@ -224,13 +224,13 @@ void PlayerInfo::Reset()
 	mLastStinkyChocolateTime = 0;
 	mStinkyPosX = 0;
 	mStinkyPosY = 0;
-	mHasUnlockedMinigames = 0;
-	mHasUnlockedPuzzleMode = 0;
+	mHasUnlockedMinigames = 1; //TESTEO DEVOLVER 0 
+	mHasUnlockedPuzzleMode = 1; //TESTEO DEVOLVER 0 
 	mHasNewMiniGame = 0;
 	mHasNewScaryPotter = 0;
 	mHasNewIZombie = 0;
 	mHasNewSurvival = 0;
-	mHasUnlockedSurvivalMode = 0;
+	mHasUnlockedSurvivalMode = 1; //TESTEO DEVOLVER 0 
 	mNeedsMessageOnGameSelector = 0;
 	mNeedsMagicTacoReward = 0;
 	mHasSeenStinky = 0;
