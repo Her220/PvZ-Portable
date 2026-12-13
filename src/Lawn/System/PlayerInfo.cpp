@@ -23,6 +23,7 @@
 
 #include "DataSync.h"
 #include "PlayerInfo.h"
+#include "GameConstants.h"
 #include "../LawnCommon.h"
 #include "../Widget/ChallengeScreen.h"
 #include "../../Sexy.TodLib/TodDebug.h"
@@ -174,6 +175,7 @@ void PlayerInfo::LoadDetails()
 		aReader.OpenMemory(aBuffer.GetDataPtr(), aBuffer.GetDataLen(), false);
 		DataSync aSync(aReader);
 		SyncDetails(aSync);
+		ApplyTestUnlocks();
 	}
 	catch (DataReaderException&)
 	{
@@ -211,7 +213,7 @@ void PlayerInfo::DeleteUserFiles()
 
 void PlayerInfo::Reset()
 {
-	mLevel = 51; //TESTEO DEVOLVER
+	mLevel = 1;
 	mCoins = 0;
 	mFinishedAdventure = 0;
 	memset(mChallengeRecords, 0, sizeof(mChallengeRecords));
@@ -224,13 +226,13 @@ void PlayerInfo::Reset()
 	mLastStinkyChocolateTime = 0;
 	mStinkyPosX = 0;
 	mStinkyPosY = 0;
-	mHasUnlockedMinigames = 1; //TESTEO DEVOLVER 0 
-	mHasUnlockedPuzzleMode = 1; //TESTEO DEVOLVER 0 
+	mHasUnlockedMinigames = 0;
+	mHasUnlockedPuzzleMode = 0;
 	mHasNewMiniGame = 0;
 	mHasNewScaryPotter = 0;
 	mHasNewIZombie = 0;
 	mHasNewSurvival = 0;
-	mHasUnlockedSurvivalMode = 1; //TESTEO DEVOLVER 0 
+	mHasUnlockedSurvivalMode = 0;
 	mNeedsMessageOnGameSelector = 0;
 	mNeedsMagicTacoReward = 0;
 	mHasSeenStinky = 0;
@@ -245,11 +247,29 @@ void PlayerInfo::Reset()
 	mZombatarData.clear();
 	memset(mZombatarTrailingUnknown, 0, sizeof(mZombatarTrailingUnknown));
 	mZombatarCreatedBefore = 0;
+	ApplyTestUnlocks();
+}
+
+// Modo de pruebas (PVZ_TEST_UNLOCK_ALL en GameConstants.h). Se aplica al crear
+// y al cargar el perfil, asi que no depende de lo que tenga guardado.
+void PlayerInfo::ApplyTestUnlocks()
+{
+	if (!PVZ_TEST_UNLOCK_ALL)
+		return;
+
+	if (mFinishedAdventure == 0)
+		mFinishedAdventure = 1;		// todas las plantas, Zen Garden, tienda, almanaque
+	mHasUnlockedMinigames = 1;
+	mHasUnlockedPuzzleMode = 1;
+	mHasUnlockedSurvivalMode = 1;
+	mCoins = 99999;					// maximo ($999,990)
 }
 
 void PlayerInfo::AddCoins(int theAmount)
 {
 	mCoins += theAmount;
+	if (PVZ_TEST_UNLOCK_ALL)
+		mCoins = 99999;	// dinero infinito en modo de pruebas
 	if (mCoins > 99999)
 	{
 		mCoins = 99999;

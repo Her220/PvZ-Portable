@@ -287,6 +287,9 @@ public:
 	void							Update() override;
 	void							UpdateLayers();
 	void							Draw(Graphics* g) override;
+	int								ScreenLocalToBoardX(int x) const;
+	int								BoardLocalToHudX(int x, int theAnchor) const;
+	bool							mToolTipHud;		// true si el tooltip actual pertenece al HUD
 	void							DrawBackdrop(Graphics* g);
 	void							ButtonPress  	(int) override{}
 	void							ButtonDepress	(int) override{}

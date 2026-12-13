@@ -21,7 +21,12 @@
 
 //#include <corecrt.h>
 #include <time.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <SDL.h>
 #include "LawnApp.h"
+#include "graphics/GLInterface.h"
 #include "Lawn/Board.h"
 #include "Lawn/Plant.h"
 #include "Lawn/Zombie.h"
@@ -138,8 +143,11 @@ LawnApp::LawnApp()
 	mEffectSystem = nullptr;
 	mReanimatorCache = nullptr;
 	mCloseRequest = false;
+	// Valores iniciales; el tamano real se calcula en ComputeLogicalSize()
+	// a partir de la pantalla del dispositivo, antes de crear la ventana.
 	mWidth = WIDE_BOARD_WIDTH/IMG_DOWNSCALE;
 	mHeight = BOARD_HEIGHT/IMG_DOWNSCALE;
+	mBoardViewWidth = WIDE_BOARD_WIDTH;
 	mFullscreenBits = 32;
 	mAppCounter = 0;
 	mAppRandSeed = time(0);
@@ -354,6 +362,7 @@ void LawnApp::KillBoard()
 	}
 
 	SetCursor(CURSOR_POINTER);
+	UpdateUILayout();
 }
 
 bool LawnApp::CanPauseNow()
@@ -440,7 +449,8 @@ void LawnApp::MakeNewBoard()
 {
 	KillBoard();
 	mBoard = new Board(this);
-	mBoard->Resize(0, 0, mWidth, mHeight);
+	UpdateUILayout();
+	mBoard->Resize(0, 0, std::max<int>(mWidth, WIDE_BOARD_WIDTH), mHeight);
 	mWidgetManager->AddWidget(mBoard);
 	mWidgetManager->BringToBack(mBoard);
 	mWidgetManager->SetFocus(mBoard);
@@ -533,7 +543,7 @@ void LawnApp::ShowGameSelector()
 
 	mGameScene = GameScenes::SCENE_MENU;
 	mGameSelector = new GameSelector(this);
-	mGameSelector->Resize(0, 0, mWidth, mHeight);
+	mGameSelector->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT); // pantalla de menu 4:3 (se centra con UpdateUILayout)
 	mWidgetManager->AddWidget(mGameSelector);
 	mWidgetManager->BringToBack(mGameSelector);
 	mWidgetManager->SetFocus(mGameSelector);
@@ -560,7 +570,7 @@ void LawnApp::ShowAwardScreen(AwardType theAwardType, bool theShowAchievements)
 {
 	mGameScene = GameScenes::SCENE_AWARD;
 	mAwardScreen = new AwardScreen(this, theAwardType, theShowAchievements);
-	mAwardScreen->Resize(0, 0, mWidth, mHeight);
+	mAwardScreen->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT); // pantalla de menu 4:3 (se centra con UpdateUILayout)
 	mWidgetManager->AddWidget(mAwardScreen);
 	mWidgetManager->BringToBack(mAwardScreen);
 	mWidgetManager->SetFocus(mAwardScreen);
@@ -581,7 +591,7 @@ void LawnApp::KillAwardScreen()
 void LawnApp::ShowCreditScreen()
 {
 	mCreditScreen = new CreditScreen(this);
-	mCreditScreen->Resize(0, 0, mWidth, mHeight);
+	mCreditScreen->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT); // pantalla de menu 4:3 (se centra con UpdateUILayout)
 	mWidgetManager->AddWidget(mCreditScreen);
 	mWidgetManager->BringToBack(mCreditScreen);
 	mWidgetManager->SetFocus(mCreditScreen);
@@ -602,7 +612,7 @@ void LawnApp::ShowChallengeScreen(ChallengePage thePage)
 {
 	mGameScene = GameScenes::SCENE_CHALLENGE;
 	mChallengeScreen = new ChallengeScreen(this, thePage);
-	mChallengeScreen->Resize(0, 0, mWidth, mHeight);
+	mChallengeScreen->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT); // pantalla de menu 4:3 (se centra con UpdateUILayout)
 	mWidgetManager->AddWidget(mChallengeScreen);
 	mWidgetManager->BringToBack(mChallengeScreen);
 	mWidgetManager->SetFocus(mChallengeScreen);
@@ -625,6 +635,7 @@ StoreScreen* LawnApp::ShowStoreScreen()
 	TOD_ASSERT(!GetDialog(static_cast<int>(Dialogs::DIALOG_STORE)));
 
 	StoreScreen* aStoreScreen = new StoreScreen(this);
+	aStoreScreen->Move((mWidgetManager->mWidth - BOARD_WIDTH) / 2, 0); // centrada tambien sobre el patio
 	AddDialog(aStoreScreen);
 	mWidgetManager->SetFocus(aStoreScreen);
 
@@ -725,6 +736,7 @@ AlmanacDialog* LawnApp::DoAlmanacDialog(SeedType theSeedType, ZombieType theZomb
 	//FinishModelessDialogs();
 
 	AlmanacDialog* aDialog = new AlmanacDialog(this);
+	aDialog->Move((mWidgetManager->mWidth - BOARD_WIDTH) / 2, 0); // centrado tambien sobre el patio
 	AddDialog(Dialogs::DIALOG_ALMANAC, aDialog);
 	mWidgetManager->SetFocus(aDialog);
 
@@ -1300,7 +1312,7 @@ void LawnApp::Init()
 	mMaxTime = GetInteger("MaxTime", 60);
 
 	mTitleScreen = new TitleScreen(this);
-	mTitleScreen->Resize(0, 0, mWidth, mHeight);
+	mTitleScreen->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT); // pantalla de menu 4:3 (se centra con UpdateUILayout)
 	mWidgetManager->AddWidget(mTitleScreen);
 	mWidgetManager->SetFocus(mTitleScreen);
 
@@ -1647,6 +1659,8 @@ void LawnApp::UpdatePlayTimeStats()
 
 void LawnApp::UpdateFrames()
 {
+	UpdateUILayout();
+
 	if ((!mActive || mMinimized) && mBoard)
 	{
 		mBoard->ResetFPSStats();
@@ -1886,7 +1900,154 @@ void LawnApp::ConfirmQuit()
 
 void LawnApp::PreDisplayHook()
 {
+	ComputeLogicalSize();
 	SexyApp::PreDisplayHook();
+}
+
+// Calcula el ancho del lienzo logico a partir del ratio de la pantalla.
+// El alto siempre es BOARD_HEIGHT (600); el ancho es 600 * (ancho / alto).
+//  - Android / iOS y PC en pantalla completa: ratio real de la pantalla.
+//  - PC en ventana: 19.5:9 (S24 Ultra) por defecto, o lo que diga la variable
+//    de entorno PVZ_ASPECT, por ejemplo "16:9", "20:9" o "2.1667".
+void LawnApp::ComputeLogicalSize()
+{
+#if !defined(__3DS__)
+	double anAspect = 39.0 / 18.0;
+	bool aUseDisplay = !mIsWindowed;
+	bool anEnvAspectAllowed = true;
+#if defined(__ANDROID__) || defined(__IPHONEOS__)
+	aUseDisplay = true;
+#elif defined(__SWITCH__)
+	anAspect = 16.0 / 9.0;		// pantalla fija de 1280x720 (ver GLInterface::UpdateViewport)
+	aUseDisplay = false;
+	anEnvAspectAllowed = false;
+#endif
+
+	const char* anEnvAspect = anEnvAspectAllowed ? SDL_getenv("PVZ_ASPECT") : nullptr;
+	if (!aUseDisplay && anEnvAspect != nullptr && anEnvAspect[0] != '\0')
+	{
+		double aNum = 0, aDen = 0;
+		if (sscanf(anEnvAspect, "%lf:%lf", &aNum, &aDen) == 2 && aNum > 0 && aDen > 0)
+			anAspect = aNum / aDen;
+		else if (sscanf(anEnvAspect, "%lf", &aNum) == 1 && aNum > 0)
+			anAspect = aNum;
+	}
+	else if (aUseDisplay && SDL_InitSubSystem(SDL_INIT_VIDEO) == 0)
+	{
+		SDL_DisplayMode aMode;
+		if (SDL_GetDesktopDisplayMode(0, &aMode) == 0 && aMode.w > 0 && aMode.h > 0)
+			anAspect = (double)std::max(aMode.w, aMode.h) / (double)std::min(aMode.w, aMode.h);
+	}
+
+	// Entre 4:3 (800) y el ancho total de la imagen del fondo (1400).
+	int aWidth = (int)std::lround(BOARD_HEIGHT * anAspect);
+	aWidth = std::clamp(aWidth, BOARD_WIDTH, BOARD_IMAGE_WIDTH_OFFSET);
+
+	mWidth = aWidth / IMG_DOWNSCALE;
+	mHeight = BOARD_HEIGHT / IMG_DOWNSCALE;
+
+	// El patio muestra a lo mucho WIDE_BOARD_WIDTH (1020) del mundo. En pantallas
+	// mas angostas se ve menos casa; en mas anchas se estira para llenar.
+	mBoardViewWidth = std::clamp(aWidth, BOARD_WIDTH, WIDE_BOARD_WIDTH);
+#endif
+}
+
+// Escenas con fondo de 800 (Zen Garden, jardin de hongos, acuario, Arbol de la
+// Sabiduria): se muestran centradas y sin estirar, como los menus.
+bool LawnApp::IsCenteredBoard() const
+{
+	if (mBoard == nullptr)
+		return false;
+	return mBoard->mBackground == BackgroundType::BACKGROUND_GREENHOUSE ||
+		mBoard->mBackground == BackgroundType::BACKGROUND_MUSHROOM_GARDEN ||
+		mBoard->mBackground == BackgroundType::BACKGROUND_ZOMBIQUARIUM ||
+		mBoard->mBackground == BackgroundType::BACKGROUND_TREEOFWISDOM;
+}
+
+int LawnApp::BoardViewWidth() const
+{
+	return IsCenteredBoard() ? mWidth : mBoardViewWidth;
+}
+
+int LawnApp::BoardViewLeft() const
+{
+	if (IsCenteredBoard())
+		return -(mWidth - BOARD_WIDTH) / 2;
+	return WIDE_BOARD_WIDTH - mBoardViewWidth;
+}
+
+int LawnApp::ScreenToBoardX(int theScreenX) const
+{
+	return BoardViewLeft() + theScreenX * BoardViewWidth() / mWidth;
+}
+
+int LawnApp::BoardMouseX() const
+{
+	return ScreenToBoardX(mWidgetManager->mLastMouseX);
+}
+
+int LawnApp::BoardMouseY() const
+{
+	return mWidgetManager->mLastMouseY;
+}
+
+void LawnApp::BeginBoardView()
+{
+#if !defined(__3DS__)
+	if (mGLInterface)
+		mGLInterface->SetProjectionX((float)BoardViewLeft(), (float)(BoardViewLeft() + BoardViewWidth()));
+#endif
+}
+
+// Sin patio (menus, pantalla de titulo, premios, creditos) el WidgetManager se
+// configura como una pantalla de BOARD_WIDTH centrada: el framework ya traslada
+// el dibujo y el mouse segun mScreenBounds, asi que los menus siguen usando sus
+// coordenadas 4:3 originales. Con patio se usa el ancho real.
+void LawnApp::UpdateUILayout()
+{
+	int anOffsetX = (mBoard == nullptr) ? (mWidth - BOARD_WIDTH) / 2 : 0;
+	if (mScreenBounds.mX == -anOffsetX && mScreenBounds.mWidth == mWidth && mScreenBounds.mHeight == mHeight)
+		return;
+
+	mScreenBounds = Rect(-anOffsetX, 0, mWidth, mHeight);
+	if (mGLInterface)
+	{
+		mWidgetManager->Resize(mScreenBounds, mGLInterface->mPresentationRect);
+		mWidgetManager->MarkAllDirty();
+	}
+}
+
+int LawnApp::HudOffsetX(int theAnchor) const
+{
+	// En escenas centradas el HUD acompana al marco de 800 centrado
+	if (IsCenteredBoard())
+		return (mWidth - BOARD_WIDTH) / 2;
+
+	switch (theAnchor)
+	{
+	case HUD_ANCHOR_CENTER:	return (mWidth - BOARD_WIDTH) / 2;
+	case HUD_ANCHOR_RIGHT:	return mWidth - BOARD_WIDTH;
+	default:				return 0;
+	}
+}
+
+void LawnApp::BeginHudView(int theAnchor)
+{
+#if !defined(__3DS__)
+	if (mGLInterface)
+	{
+		int anOffset = HudOffsetX(theAnchor);
+		mGLInterface->SetProjectionX((float)-anOffset, (float)(mWidth - anOffset));
+	}
+#endif
+}
+
+void LawnApp::EndBoardView()
+{
+#if !defined(__3DS__)
+	if (mGLInterface)
+		mGLInterface->ResetProjection();
+#endif
 }
 
 
@@ -2059,7 +2220,7 @@ void LawnApp::ButtonDepress(int theId)
 // GOTY @Patoke: 0x4535CD
 void LawnApp::CenterDialog(Dialog* theDialog, int theWidth, int theHeight)
 {
-	theDialog->Resize((gLawnApp->mWidth - theWidth) / 2, (gLawnApp->mHeight - theHeight) / 2, theWidth, theHeight);
+	theDialog->Resize((gLawnApp->mWidgetManager->mWidth - theWidth) / 2, (gLawnApp->mWidgetManager->mHeight - theHeight) / 2, theWidth, theHeight); // ancho visible para los widgets (800 en menus, real en juego)
 }
 
 // GOTY @Patoke: 0x456B00

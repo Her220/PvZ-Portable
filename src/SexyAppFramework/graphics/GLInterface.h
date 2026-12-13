@@ -217,6 +217,10 @@ public:
 
 	GLImage*				GetScreenImage();
 	void					UpdateViewport();
+	// Cambia que rango horizontal del mundo se mapea a la pantalla completa
+	// (se usa para estirar solo el patio). ResetProjection vuelve a 0..mWidth.
+	void					SetProjectionX(float theLeft, float theRight);
+	void					ResetProjection();
 	int						Init(bool IsWindowed);
 	bool					Redraw(Rect* theClipRect = nullptr);
 	void					SetVideoOnlyDraw(bool videoOnly);

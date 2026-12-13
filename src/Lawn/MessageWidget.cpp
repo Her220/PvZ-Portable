@@ -439,7 +439,7 @@ void MessageWidget::Draw(Graphics* g)
 		if (aRectHeight > 0)
 		{
 			aOutlineColor = Color(0, 0, 0, 128);
-			Rect aRect(0, aPosY, mApp->mWidth, aRectHeight); // mAPp->mWidth era BOARD_WIDTH
+			Rect aRect(-mApp->HudOffsetX(LawnApp::HUD_ANCHOR_CENTER), aPosY, mApp->mWidth, aRectHeight); // franja a todo lo ancho de la pantalla (el mensaje se dibuja con ancla centrada)
 			g->SetColor(aOutlineColor);
 			g->FillRect(aRect);
 

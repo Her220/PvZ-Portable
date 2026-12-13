@@ -452,7 +452,7 @@ void Challenge::StartLevel()
 		{
 			if (mBoard->mPlantRow[i] != PLANTROW_POOL)
 			{
-				mBoard->mIceMinX[i] = 400;
+				mBoard->mIceMinX[i] = 400 + WORLD_OFFSET_X; // original 400
 				mBoard->mIceTimer[i] = 0x7FFFFFFF;
 			}
 		}
@@ -1177,6 +1177,7 @@ int Challenge::UpdateToolTip(int theX, int theY)
 	Rect aSlotMachineHandleRect = SlotMachineGetHandleRect();
 	mBoard->mToolTip->SetLabel("[SLOT_MACHINE_PULL_TOOLTIP]");
 	mBoard->mToolTip->SetPosition(aSlotMachineHandleRect.mX + 15, aSlotMachineHandleRect.mY + 65);
+	mBoard->mToolTipHud = true;
 	mBoard->mToolTip->mVisible = true;
 	mBoard->mToolTip->mCenter = true;
 	return true;
@@ -1557,7 +1558,7 @@ void Challenge::UpdateBeghouled()
 
 	if (mApp->mGameMode == GAMEMODE_CHALLENGE_BEGHOULED_TWIST && mChallengeState == STATECHALLENGE_NORMAL)
 	{
-		if (BeghouledTwistSquareFromMouse(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, mChallengeGridX, mChallengeGridY))
+		if (BeghouledTwistSquareFromMouse(mApp->BoardMouseX(), mApp->BoardMouseY(), mChallengeGridX, mChallengeGridY))
 		{
 			BeghouledBoardState aBoardState;
 			LoadBeghouledBoardState(&aBoardState);
@@ -1923,7 +1924,7 @@ void Challenge::UpdateRainingSeeds()
 
 	mChallengeStateCounter = RandRangeInt(500, 999);
 
-	Coin* aCoin = mBoard->AddCoin(RandRangeInt(100, 649), 60, COIN_USABLE_SEED_PACKET, COIN_MOTION_FROM_SKY_SLOW);
+	Coin* aCoin = mBoard->AddCoin(RandRangeInt(LAWN_XMIN + 60, LAWN_XMIN + 609), 60, COIN_USABLE_SEED_PACKET, COIN_MOTION_FROM_SKY_SLOW); // antes 100..649 (relativo a LAWN_XMIN 40)
 
 	SeedType aSeedType;
 	do
@@ -2042,7 +2043,7 @@ void Challenge::UpdateSlotMachine()
 				if (aSeedType == SEED_SLOT_MACHINE_DIAMOND)
 				{
 					mBoard->DisplayAdvice("[ADVICE_SLOT_MACHINE_2_DIAMONDS]", MESSAGE_STYLE_SLOT_MACHINE, ADVICE_NONE);
-					mBoard->AddCoin(360, 85, COIN_DIAMOND, COIN_MOTION_COIN);
+					mBoard->AddCoin(mApp->ScreenToBoardX(360) - mBoard->mX, 85, COIN_DIAMOND, COIN_MOTION_COIN); // sale de la tragamonedas (HUD), convertida a coordenadas del patio
 				}
 				else if (aSeedType == SEED_SLOT_MACHINE_SUN)
 				{
@@ -2055,7 +2056,7 @@ void Challenge::UpdateSlotMachine()
 				else
 				{
 					mBoard->DisplayAdvice("[ADVICE_SLOT_MACHINE_2_OF_A_KIND]", MESSAGE_STYLE_SLOT_MACHINE, ADVICE_NONE);
-					mBoard->AddCoin(360, 85, COIN_USABLE_SEED_PACKET, COIN_MOTION_COIN)->mUsableSeedType = aSeedType;
+					mBoard->AddCoin(mApp->ScreenToBoardX(360) - mBoard->mX, 85, COIN_USABLE_SEED_PACKET, COIN_MOTION_COIN)->mUsableSeedType = aSeedType; // sale de la tragamonedas (HUD)
 				}
 			}
 		}
@@ -2340,7 +2341,7 @@ void Challenge::DrawBeghouled(Graphics* g)
 	if (mApp->mGameMode == GAMEMODE_CHALLENGE_BEGHOULED_TWIST)
 	{
 		HitResult aHitResult;
-		mBoard->MouseHitTest(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, &aHitResult);
+		mBoard->MouseHitTest(mApp->BoardMouseX(), mApp->BoardMouseY(), &aHitResult);
 		if (mChallengeGridX != -1 && mChallengeGridY != -1 && aHitResult.mObjectType != OBJECT_TYPE_COIN)
 		{
 			float aPixelX = mBoard->GridToPixelX(mChallengeGridX, mChallengeGridY) + 80;
@@ -2373,7 +2374,13 @@ void Challenge::DrawSlotMachine(Graphics* g)
 	}
 	gBoardParent.mTransX = mBoard->mSeedBank->mX - mBoard->mX;
 	gBoardParent.mTransY = mBoard->mSeedBank->mY - mBoard->mY;
+
+	// La palanca va pegada a la barra de semillas: se dibuja con la vista del HUD
+	// (sin estirar, anclada a la izquierda) y luego se regresa a la vista del patio.
+	gBoardParent.mClipRect = Rect(-mApp->HudOffsetX(LawnApp::HUD_ANCHOR_LEFT), gBoardParent.mClipRect.mY, mApp->mWidth, gBoardParent.mClipRect.mHeight);
+	mApp->BeginHudView(LawnApp::HUD_ANCHOR_LEFT);
 	mApp->ReanimationGet(mReanimChallenge)->Draw(&gBoardParent);
+	mApp->BeginBoardView();
 }
 
 void Challenge::DrawBackdrop(Graphics* g)
@@ -2394,21 +2401,21 @@ void Challenge::DrawBackdrop(Graphics* g)
 
 	if (mApp->IsWallnutBowlingLevel() && mShowBowlingLine)
 	{
-		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 268, 77);
+		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 268 + WORLD_OFFSET_X, 77); // original 268
 	}
 	if (mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_1 || mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_2 || mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_3 ||
 		mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_4 || mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_5)
 	{
-		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 352, 73);
+		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 352 + WORLD_OFFSET_X, 73); // original 352
 	}
 	if (mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_6 || mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_7 || mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_8 ||
 		mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS)
 	{
-		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 432, 73);
+		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 432 + WORLD_OFFSET_X, 73); // original 432
 	}
 	if (mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_9)
 	{
-		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 512, 73);
+		g->DrawImage(Sexy::IMAGE_WALLNUT_BOWLINGSTRIPE, 512 + WORLD_OFFSET_X, 73); // original 512
 	}
 
 	if (aGameMode == GAMEMODE_CHALLENGE_SLOT_MACHINE)
@@ -3171,12 +3178,12 @@ void Challenge::UpdatePortal(GridItem* thePortal)
 		{
 			Rect aZombieRect = aZombie->GetZombieRect();
 			int aZombieX = aZombieRect.mX + aZombieRect.mWidth / 2;
-			int aPortalX = thePortal->mGridX * 80 + 25;
+			int aPortalX = thePortal->mGridX * 80 + 25 + WORLD_OFFSET_X;
 			if (abs(aZombieX - aPortalX) <= 45)
 			{
 				int aDiffX = aZombieX - aZombie->mX;
 				if (aZombie->IsWalkingBackwards()) aDiffX -= 60;
-				aZombie->mX = anOtherPortal->mGridX * 80 - aDiffX;
+				aZombie->mX = anOtherPortal->mGridX * 80 + WORLD_OFFSET_X - aDiffX;
 				aZombie->mPosX = aZombie->mX;
 
 				aZombie->SetRow(anOtherPortal->mGridY);
@@ -3195,11 +3202,11 @@ void Challenge::UpdatePortal(GridItem* thePortal)
 		{
 			Rect aProjectileRect = aProjectile->GetProjectileRect();
 			int aProjectileX = aProjectileRect.mX + aProjectileRect.mWidth / 2;
-			int aPortalX = thePortal->mGridX * 80 + 55;
+			int aPortalX = thePortal->mGridX * 80 + 55 + WORLD_OFFSET_X;
 			if (abs(aProjectileX - aPortalX) <= 40)
 			{
 				int aDeltaY = (anOtherPortal->mGridY - thePortal->mGridY) * 100;
-				aProjectile->mX += anOtherPortal->mGridX * 80 - aProjectileX + 60;
+				aProjectile->mX += anOtherPortal->mGridX * 80 + WORLD_OFFSET_X - aProjectileX + 60;
 				aProjectile->mPosX = aProjectile->mX;
 
 				aProjectile->mRow = anOtherPortal->mGridY;
@@ -3219,10 +3226,10 @@ void Challenge::UpdatePortal(GridItem* thePortal)
 		if (aLawnMower->mMowerState == MOWER_TRIGGERED && aLawnMower->mRow == thePortal->mGridY && aLawnMower->mLastPortalX != thePortal->mGridX)
 		{
 			int aMowerX = aLawnMower->mPosX + 45;
-			int aPortalX = thePortal->mGridX * 80 + 25;
+			int aPortalX = thePortal->mGridX * 80 + 25 + WORLD_OFFSET_X;
 			if (abs(aMowerX - aPortalX) <= 20)
 			{
-				aLawnMower->mPosX = anOtherPortal->mGridX * 80 + 25 + 210; //210 extra para el modo portal lawnmower, (sin testear)
+				aLawnMower->mPosX = anOtherPortal->mGridX * 80 + 25 + WORLD_OFFSET_X; // original + WORLD_OFFSET_X (antes + 210, sin testear)
 				aLawnMower->mRow = anOtherPortal->mGridY;
 				aLawnMower->mPosY = (anOtherPortal->mGridY - thePortal->mGridY) * 100;
 				aLawnMower->mLastPortalX = anOtherPortal->mGridX;
@@ -3455,8 +3462,8 @@ int Challenge::CanTargetZombieWithPortals(Plant* thePlant, Zombie* theZombie)
 		GridItem* aPortal = GetPortalToRight(aGridX, aGridY);
 		if (aGridY == theZombie->mRow)
 		{
-			int aRangeLeft = aGridX * 80;
-			int aRangeRight = aPortal ? aPortal->mGridX * 80 : 800;
+			int aRangeLeft = aGridX * 80 + WORLD_OFFSET_X; // coordenadas originales + WORLD_OFFSET_X
+			int aRangeRight = (aPortal ? aPortal->mGridX * 80 : 800) + WORLD_OFFSET_X;
 			if (theZombie->mX > aRangeLeft&& theZombie->mX < aRangeRight)
 				return true;
 		}
@@ -4795,7 +4802,7 @@ GridItem* Challenge::IZombieGetBrainTarget(Zombie* theZombie)
 		aZombieRect.mX += 25;
 	}
 
-	if (aZombieRect.mX > 20)
+	if (aZombieRect.mX > 20 + WORLD_OFFSET_X) // original 20 (cerebros de I, Zombie)
 		return nullptr;
 
 	GridItem* aBrain = mBoard->GetGridItemAt(GRIDITEM_IZOMBIE_BRAIN, 0, theZombie->mRow);
@@ -5075,14 +5082,14 @@ void Challenge::UpdateRain()
 	mRainCounter--;
 	if (mRainCounter < 0 && !mBoard->mCutScene->IsBeforePreloading())
 	{
-		float aPosX = RandRangeFloat(40.0f, 740.0f);
+		float aPosX = mApp->BoardViewLeft() + RandRangeFloat(40.0f, mApp->BoardViewWidth() - 60.0f); // antes 40..740: toda la vista visible
 		float aPosY = RandRangeFloat(90.0f, 240.0f);
 		Reanimation* aSplashReanim = mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_SPLASH);
 		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(100, 200));
 		float aScale = RandRangeFloat(0.7f, 1.2f);
 		aSplashReanim->OverrideScale(aScale, aScale);
 
-		aPosX = RandRangeFloat(40.0f, 740.0f);
+		aPosX = mApp->BoardViewLeft() + RandRangeFloat(40.0f, mApp->BoardViewWidth() - 60.0f); // antes 40..740: toda la vista visible
 		aPosY = RandRangeFloat(290.0f, 410.0f);
 		Reanimation* aCircleReanim = mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_CIRCLE);
 		(void)aCircleReanim; // unused
@@ -5090,7 +5097,7 @@ void Challenge::UpdateRain()
 		aScale = RandRangeFloat(0.7f, 1.1f);
 		aSplashReanim->OverrideScale(aScale, aScale);
 
-		aPosX = RandRangeFloat(40.0f, 740.0f);
+		aPosX = mApp->BoardViewLeft() + RandRangeFloat(40.0f, mApp->BoardViewWidth() - 60.0f); // antes 40..740: toda la vista visible
 		aPosY = RandRangeFloat(450.0f, 580.0f);
 		Reanimation* aRainReanim = mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_SPLASH);
 		(void)aRainReanim; // unused
@@ -5183,7 +5190,7 @@ int Challenge::TreeOfWisdomGetSize()
 
 void Challenge::TreeOfWisdomDraw(Graphics* g)
 {
-	int aMouseOn = TreeOfWisdomMouseOn(mApp->mWidgetManager->mLastMouseX - mBoard->mX, mApp->mWidgetManager->mLastMouseY - mBoard->mY);
+	int aMouseOn = TreeOfWisdomMouseOn(mApp->BoardMouseX() - mBoard->mX, mApp->BoardMouseY() - mBoard->mY);
 
 	Reanimation* aReanimTree = mApp->ReanimationGet(mReanimChallenge);
 	aReanimTree->mEnableExtraOverlayDraw = false;

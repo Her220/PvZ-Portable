@@ -111,7 +111,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 
     mFromWave = theFromWave;
     mRow = theRow;
-    mPosX = 1000 + Rand(ZOMBIE_START_RANDOM_OFFSET); // Aqui se cambia el spawn, ahora corregido antes (780)
+    mPosX = 780 + WORLD_OFFSET_X + Rand(ZOMBIE_START_RANDOM_OFFSET); // original 780 (antes 1000)
     mPosY = GetPosYBasedOnRow(theRow);
     mVelX = 0.0f;
     mVelZ = 0.0f;
@@ -635,7 +635,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
         break;
     
     case ZombieType::ZOMBIE_BOSS:
-        mPosX = 0.0f;
+        mPosX = 0.0f + WORLD_OFFSET_X; // original 0 (con 0 quedaba detras del borde de la casa y perdias al instante)
         mPosY = 0.0f;
         mZombieRect = Rect(700, 80, 90, 430);
         mZombieAttackRect = Rect(0, 0, 0, 0);
@@ -1524,7 +1524,7 @@ void Zombie::UpdateZombieCatapult()
 {
     if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_NORMAL)
     {
-        if (mPosX <= 650 && FindCatapultTarget() && mSummonCounter > 0)
+        if (mPosX <= 650 + WORLD_OFFSET_X && FindCatapultTarget() && mSummonCounter > 0) // original 650
         {
             mZombiePhase = ZombiePhase::PHASE_CATAPULT_LAUNCHING;
             mPhaseCounter = 300;
@@ -1609,7 +1609,7 @@ void Zombie::LandFlyer(unsigned int theDamageFlags)
 
 void Zombie::UpdateZombieFlyer()
 {
-    if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_HIGH_GRAVITY && mPosX < 720.0f)
+    if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_HIGH_GRAVITY && mPosX < 720.0f + WORLD_OFFSET_X) // original 720
     {
         mAltitude -= 0.1f;
         if (mAltitude < -35.0f)
@@ -1765,7 +1765,7 @@ void Zombie::UpdateZombieDolphinRider()
     bool aBackwards = IsWalkingBackwards();
     if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING && !aBackwards)
     {
-        if (mX > 700 && mX <= 720)
+        if (mX > 700 + WORLD_OFFSET_X && mX <= 720 + WORLD_OFFSET_X) // original 700..720 (entrada a la alberca)
         {
             mZombiePhase = ZombiePhase::PHASE_DOLPHIN_INTO_POOL;
             PlayZombieReanim("anim_jumpinpool", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 16.0f);
@@ -1793,7 +1793,7 @@ void Zombie::UpdateZombieDolphinRider()
     }
     else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING)
     {
-        if (mX <= 10)
+        if (mX <= 10 + WORLD_OFFSET_X) // original 10
         {
             mAltitude = -40.0f;
             mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
@@ -1865,7 +1865,7 @@ void Zombie::UpdateZombieDolphinRider()
     }
     else if (mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL)
     {
-        if ((mX <= 10 && !aBackwards) || (mX > 680 && aBackwards))
+        if ((mX <= 10 + WORLD_OFFSET_X && !aBackwards) || (mX > 680 + WORLD_OFFSET_X && aBackwards)) // original 10 / 680
         {
             mAltitude = -40.0f;
             mZombieHeight = ZombieHeight::HEIGHT_OUT_OF_POOL;
@@ -1883,7 +1883,7 @@ void Zombie::UpdateZombieSnorkel()
     bool aBackwards = IsWalkingBackwards();
     if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING && !aBackwards)
     {
-        if (mX > 700 && mX <= 720)
+        if (mX > 700 + WORLD_OFFSET_X && mX <= 720 + WORLD_OFFSET_X) // original 700..720 (entrada a la alberca)
         {
             mVelX = 0.2f;
             mZombiePhase = ZombiePhase::PHASE_SNORKEL_INTO_POOL;
@@ -1916,7 +1916,7 @@ void Zombie::UpdateZombieSnorkel()
         {
             TakeDamage(1800, 9U);
         }
-        else if (mX <= 25 && !aBackwards)
+        else if (mX <= 25 + WORLD_OFFSET_X && !aBackwards) // original 25
         {
             mAltitude = -90.0f;
             mPosX -= 15.0f;
@@ -1926,7 +1926,7 @@ void Zombie::UpdateZombieSnorkel()
             PoolSplash(false);
             StartWalkAnim(0);
         }
-        else if (mX > 640 && aBackwards)
+        else if (mX > 640 + WORLD_OFFSET_X && aBackwards) // original 640
         {
             mAltitude = -90.0f;
             mPosX += 15.0f;
@@ -2656,7 +2656,7 @@ void Zombie::UpdateZombieDigger()
 {
     if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING)
     {
-        if (mPosX < 220.0f)
+        if (mPosX < 10.0f + WORLD_OFFSET_X) // original 10 (antes 220)
         {
             mAltitude = -120.0f;
             mZombiePhase = ZombiePhase::PHASE_DIGGER_RISING;
@@ -2907,7 +2907,7 @@ void Zombie::UpdateZombieDancer()
         mSummonCounter--;
         if (mSummonCounter == 0)
         {
-            if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f)
+            if (GetDancerFrame() == 12 && mHasHead && mPosX < 700.0f + WORLD_OFFSET_X) // original 700
             {
                 mZombiePhase = ZombiePhase::PHASE_DANCER_SNAPPING_FINGERS_WITH_LIGHT;
                 PlayZombieReanim("anim_point", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
@@ -3888,7 +3888,7 @@ bool Zombie::ZombieNotWalking()
 
 void Zombie::UpdateZamboni()
 {
-    if (mPosX > 400.0f && !mFlatTires)
+    if (mPosX > 400.0f + WORLD_OFFSET_X && !mFlatTires) // original 400
     {
         mVelX = TodAnimateCurveFloat(700, 300, mPosX, 0.25f, 0.05f, TodCurves::CURVE_LINEAR);
     }
@@ -3900,17 +3900,17 @@ void Zombie::UpdateZamboni()
     int anIceX = mPosX + 118;
     if (mBoard->StageHasRoof())
     {
-        anIceX = std::max(anIceX, 500);
+        anIceX = std::max(anIceX, 500 + WORLD_OFFSET_X); // original 500
     }
     else
     {
-        anIceX = std::max(anIceX, 25);
+        anIceX = std::max(anIceX, 25 + WORLD_OFFSET_X); // original 25
     }
     if (anIceX < mBoard->mIceMinX[mRow])
     {
         mBoard->mIceMinX[mRow] = anIceX;
     }
-    if (anIceX < 800)
+    if (anIceX < 800 + WORLD_OFFSET_X) // original 800
     {
         mBoard->mIceTimer[mRow] = 3000;
         if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BOBSLED_BONANZA)
@@ -4128,7 +4128,7 @@ void Zombie::UpdateZombiePosition()
     if (mBlowingAway)
     {
         mPosX += 10.0f;
-        if (mX > 850)
+        if (mX > 850 + WORLD_OFFSET_X) // original 850
         {
             DieWithLoot();
             return;
@@ -4405,24 +4405,24 @@ void Zombie::UpdateActions()
 
 void Zombie::CheckForBoardEdge()
 {
-    if (IsWalkingBackwards() && mPosX > 1060.0f)
+    if (IsWalkingBackwards() && mPosX > 850.0f + WORLD_OFFSET_X) // original 850 (antes 1060)
     {
         DieNoLoot();
         return;
     }
 
-    int aEdgeX = BOARD_EDGE + 210; // BORRAR AHORITA 
+    int aEdgeX = BOARD_EDGE + WORLD_OFFSET_X; // antes BOARD_EDGE + 210
     if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_POLEVAULTER)
     {
-        aEdgeX = 60;
+        aEdgeX = -150 + WORLD_OFFSET_X; // original -150 (antes 60)
     }
     else if (mZombieType == ZombieType::ZOMBIE_CATAPULT || mZombieType == ZombieType::ZOMBIE_FOOTBALL || mZombieType == ZombieType::ZOMBIE_ZAMBONI)
     {
-        aEdgeX = 35;
+        aEdgeX = -175 + WORLD_OFFSET_X; // original -175 (antes 35)
     }
     else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER || mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_SNORKEL)
     {
-        aEdgeX = 80;
+        aEdgeX = -130 + WORLD_OFFSET_X; // original -130 (antes 80)
     }
 
     if (mX <= aEdgeX && mHasHead)
@@ -5749,7 +5749,7 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX)
 
         if (mTargetCol > aBoss->mTargetCol)
         {
-            g->SetClipRect(Rect(-g->mTransX, aClipAmount - g->mTransY, BOARD_WIDTH, BOARD_HEIGHT));
+            g->SetClipRect(Rect(-g->mTransX, aClipAmount - g->mTransY, WIDE_BOARD_WIDTH, BOARD_HEIGHT)); // antes BOARD_WIDTH: recortaba los bungee a la derecha de x=800
             aSetClip = true;
         }
     }
@@ -6378,7 +6378,7 @@ void Zombie::ZamboniDeath(unsigned int theDamageFlags)
         mApp->AddTodParticle(mPosX + 29.0f, mPosY + 114.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_TIRE);
         mVelX = 0.0f;
 
-        if (Rand(4) == 0 && mPosX < 600.0f)
+        if (Rand(4) == 0 && mPosX < 600.0f + WORLD_OFFSET_X) // original 600
         {
             PlayZombieReanim("anim_wheelie2", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 10.0f);
             mPhaseCounter = 280;
@@ -6807,7 +6807,7 @@ void Zombie::CheckForPool()
     bool aIsPoolSquare = 
         mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 75, mY), mRow) && 
         mBoard->IsPoolSquare(mBoard->PixelToGridX(mX + 45, mY), mRow) && 
-        mX < 680;
+        mX < 680 + WORLD_OFFSET_X; // original 680: zona donde los zombis caen a la alberca
 
     if (!mInPool && aIsPoolSquare)
     {
@@ -7818,7 +7818,7 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 
         if (aBodyHealthOrigin >= mBodyMaxHealth / BOSS_FLASH_HEALTH_FRACTION && mBodyHealth < mBodyMaxHealth / BOSS_FLASH_HEALTH_FRACTION)
         {
-            mApp->AddTodParticle(770.0f, 260.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_BOSS_EXPLOSION);
+            mApp->AddTodParticle(770.0f + WORLD_OFFSET_X, 260.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_BOSS_EXPLOSION); // original 770
             mApp->PlayFoley(FoleyType::FOLEY_BOSS_EXPLOSION_SMALL);
             ApplyBossSmokeParticles(true);
         }
@@ -9100,7 +9100,7 @@ void Zombie::UpdateDeath()
             aBodyReanim->ShouldTriggerTimedEvent(0.61f) || 
             aBodyReanim->ShouldTriggerTimedEvent(0.71f))
         {
-            float aExplosionPosX = RandRangeFloat(600.0f, 750.0f);
+            float aExplosionPosX = RandRangeFloat(600.0f, 750.0f) + WORLD_OFFSET_X; // original 600..750
             float aExplosionPosY = RandRangeFloat(50.0f, 300.0f);
             mApp->AddTodParticle(aExplosionPosX, aExplosionPosY, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_BOSS_EXPLOSION);
             mApp->PlayFoley(FoleyType::FOLEY_BOSS_EXPLOSION_SMALL);
@@ -9227,15 +9227,15 @@ bool Zombie::SetupDrawZombieWon(Graphics* g)
     {
     case BackgroundType::BACKGROUND_1_DAY:
     case BackgroundType::BACKGROUND_2_NIGHT:
-        g->ClipRect(-123 - mX, -mY, BOARD_WIDTH, BOARD_HEIGHT);//TALVEZ cambiar 
+        g->ClipRect(-123 + WORLD_OFFSET_X - mX, -mY, BOARD_IMAGE_WIDTH_OFFSET, BOARD_HEIGHT); // original -123 (puerta de la casa)
         break;
     case BackgroundType::BACKGROUND_3_POOL:
     case BackgroundType::BACKGROUND_4_FOG:
-        g->ClipRect(-172 - mX, -mY, BOARD_WIDTH, BOARD_HEIGHT);
+        g->ClipRect(-172 + WORLD_OFFSET_X - mX, -mY, BOARD_IMAGE_WIDTH_OFFSET, BOARD_HEIGHT); // original -172
         break;
     case BackgroundType::BACKGROUND_5_ROOF:
     case BackgroundType::BACKGROUND_6_BOSS:
-        g->ClipRect(-220 - mX, -mY, BOARD_WIDTH, 187);
+        g->ClipRect(-220 + WORLD_OFFSET_X - mX, -mY, BOARD_IMAGE_WIDTH_OFFSET, 187); // original -220
         break;
     default:
         break;
@@ -9559,7 +9559,7 @@ void Zombie::WalkIntoHouse()
     }
     else if (mBoard->mBackground == BackgroundType::BACKGROUND_5_ROOF || mBoard->mBackground == BackgroundType::BACKGROUND_6_BOSS)
     {
-        mPosX = -180.0f;
+        mPosX = -180.0f + WORLD_OFFSET_X; // original -180 (chimenea)
         mPosY = 250.0f;
         mZombieHeight = ZombieHeight::HEIGHT_IN_TO_CHIMNEY;
         mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, 0, 2);
@@ -9594,18 +9594,22 @@ void Zombie::BossPlayIdle()
 
 void Zombie::DrawBossFireBall(Graphics* g)
 {
-    MakeParentGraphicsFrame(g);
+    // Se usa una copia: el original movia la traslacion de g con -mX y no la
+    // regresaba. Con el jefe en x=0 no se notaba, pero con WORLD_OFFSET_X todo
+    // lo que se dibujaba despues de la bola quedaba corrido 220 a la izquierda.
+    Graphics aParentG(*g);
+    MakeParentGraphicsFrame(&aParentG);
 
     Reanimation* aFireBallReanim = mApp->ReanimationTryToGet(mBossFireBallReanimID);
     if (aFireBallReanim)
     {
-        aFireBallReanim->DrawRenderGroup(g, RENDER_GROUP_NORMAL);
+        aFireBallReanim->DrawRenderGroup(&aParentG, RENDER_GROUP_NORMAL);
 
-        g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
-        aFireBallReanim->DrawRenderGroup(g, RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
+        aParentG.SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+        aFireBallReanim->DrawRenderGroup(&aParentG, RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
 
-        g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
-        aFireBallReanim->DrawRenderGroup(g, RENDER_GROUP_BOSS_FIREBALL_TOP);
+        aParentG.SetDrawMode(Graphics::DRAWMODE_NORMAL);
+        aFireBallReanim->DrawRenderGroup(&aParentG, RENDER_GROUP_BOSS_FIREBALL_TOP);
     }
 }
 
@@ -9737,7 +9741,7 @@ void Zombie::BossSpawnContact()
     }
 
     Zombie* aZombie = mBoard->AddZombieInRow(aZombieType, mTargetRow, 0);
-    aZombie->mPosX = 600.0f;
+    aZombie->mPosX = 600.0f + WORLD_OFFSET_X; // original 600
 }
 
 void Zombie::BossStompAttack()
@@ -9995,11 +9999,11 @@ void Zombie::BossHeadSpitContact()
 {
     TOD_ASSERT(!mApp->ReanimationTryToGet(mBossFireBallReanimID));
 
-    float aPosY = mBoard->GetPosYBasedOnRow(550.0f, mFireballRow) - 90.0f;
+    float aPosY = mBoard->GetPosYBasedOnRow(550.0f + WORLD_OFFSET_X, mFireballRow) - 90.0f; // original 550
     Reanimation* aFireBallReanim;
     if (mIsFireBall)
     {
-        aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_FIREBALL);
+        aFireBallReanim = mApp->AddReanimation(455.0f + WORLD_OFFSET_X, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_FIREBALL); // original 455
         aFireBallReanim->PlayReanim("anim_form", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 16.0f);
         aFireBallReanim->mIsAttachment = true;
         aFireBallReanim->AssignRenderGroupToTrack("additive", RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
@@ -10007,7 +10011,7 @@ void Zombie::BossHeadSpitContact()
     }
     else
     {
-        aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_ICEBALL);
+        aFireBallReanim = mApp->AddReanimation(455.0f + WORLD_OFFSET_X, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_ICEBALL); // original 455
         aFireBallReanim->PlayReanim("anim_form", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 16.0f);
         aFireBallReanim->mIsAttachment = true;
         aFireBallReanim->AssignRenderGroupToTrack("ice_highlight", RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
@@ -10030,7 +10034,7 @@ void Zombie::UpdateBossFireball()
     float aPosY = mBoard->GetPosYBasedOnRow(aPosX + 75.0f, mFireballRow) - 90.0f;
     aFireballReanim->mOverlayMatrix.m12 = aPosY;
 
-    if (aPosX < -180.0f)
+    if (aPosX < -180.0f + WORLD_OFFSET_X) // original -180
     {
         aFireballReanim->ReanimationDie();
         mBossFireBallReanimID = ReanimationID::REANIMATIONID_NULL;
@@ -10089,7 +10093,7 @@ void Zombie::BossStartDeath()
     mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_LEAVE;
     PlayZombieReanim("anim_head_leave", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
 
-    mApp->AddTodParticle(700.0f, 150.0f, 400000, ParticleEffect::PARTICLE_BOSS_EXPLOSION);
+    mApp->AddTodParticle(700.0f + WORLD_OFFSET_X, 150.0f, 400000, ParticleEffect::PARTICLE_BOSS_EXPLOSION); // original 700
     mApp->PlaySample(SOUND_BOSSEXPLOSION);
     mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
 

@@ -188,9 +188,10 @@ void ToolTipWidget::Draw(Graphics* g)
 	{
 		aPosX = mMinLeft - static_cast<int>(g->mTransX);
 	}
-	else if (aPosX + mWidth + g->mTransX > BOARD_WIDTH)
+	else if (aPosX + mWidth + g->mTransX > g->mClipRect.mX + g->mClipRect.mWidth)
 	{
-		aPosX = BOARD_WIDTH - g->mTransX - mWidth;
+		// Antes BOARD_WIDTH (800): limitaba los tooltips aunque la vista sea mas ancha
+		aPosX = g->mClipRect.mX + g->mClipRect.mWidth - g->mTransX - mWidth;
 	}
 
 	int aPosY = mY;

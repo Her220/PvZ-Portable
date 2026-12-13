@@ -52,6 +52,7 @@ public:
 public:
 	LawnApp*				mApp;
 	Widget*					mParentWidget;
+	int					mHudAnchor;			// ancla del HUD si el boton se dibuja dentro del patio (-1 = ninguno)
 	int						mX;
 	int						mY;
 	int						mWidth;

@@ -1132,20 +1132,35 @@ void GLInterface::UpdateViewport()
 
     vw = width; vh = height;
 
-    // Letterbox cambiado a 19.5:9 (usando la relación entera 39:18)
-    if (width * 18 > height * 39)
+    // Letterbox al ratio del lienzo logico (mWidth x mHeight), que ya se calculo
+    // a partir de la pantalla del dispositivo. Solo aparecen barras si la ventana
+    // no tiene ese mismo ratio (por ejemplo, al redimensionarla en PC).
+    if ((long long)width * mHeight > (long long)height * mWidth)
     {
-        vw = height * 39 / 18;
+        vw = (int)((long long)height * mWidth / mHeight);
         vx = (width - vw) / 2;
     }
-    else if (width * 18 < height * 39)
+    else if ((long long)width * mHeight < (long long)height * mWidth)
     {
-        vh = width * 18 / 39;
+        vh = (int)((long long)width * mHeight / mWidth);
         vy = (height - vh) / 2;
     }
 
     glViewport(vx, vy, vw, vh);
     mPresentationRect = Rect(vx, vy, vw, vh);
+}
+
+void GLInterface::SetProjectionX(float theLeft, float theRight)
+{
+	glUseProgram(gProgram);
+	float ortho[16];
+	MakeOrthoMatrix(theLeft, theRight, (float)mHeight, 0, -10, 10, ortho);
+	glUniformMatrix4fv(gUfViewProjMtx, 1, GL_FALSE, ortho);
+}
+
+void GLInterface::ResetProjection()
+{
+	SetProjectionX(0, (float)mWidth);
 }
 
 int GLInterface::Init(bool IsWindowed)

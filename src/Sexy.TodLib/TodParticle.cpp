@@ -1008,7 +1008,8 @@ void RenderParticle(Graphics* g, TodParticle* theParticle, const Color& theColor
 		Color anOldColor = g->GetColor();
 		int anOldDrawMode = g->GetDrawMode();
 		g->SetColor(theColor);
-		g->FillRect(-g->mTransX, -g->mTransY, BOARD_WIDTH, BOARD_HEIGHT);
+		// Toda el area visible (el clip de la vista actual), antes BOARD_WIDTH x BOARD_HEIGHT
+		g->FillRect(g->mClipRect.mX - g->mTransX, g->mClipRect.mY - g->mTransY, g->mClipRect.mWidth, g->mClipRect.mHeight);
 		g->SetColor(anOldColor);
 		g->SetDrawMode(anOldDrawMode);
 	}

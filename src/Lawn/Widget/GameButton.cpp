@@ -81,6 +81,7 @@ GameButton::GameButton(int theId)
 	mIsOver = mIsDown = mDisabled = false;
 	mX = mY = mWidth = mHeight = 0;
 	mParentWidget = nullptr;
+	mHudAnchor = -1;
 	mDrawStoneButton = false;
 	mTextOffsetX = mTextOffsetY = mButtonOffsetX = mButtonOffsetY = 0;
 	for (int i = 0; i < 6; i++) mColors[i] = gGameButtonColors[i];
@@ -227,6 +228,8 @@ void GameButton::Update()
 {
 	WidgetManager* aManager = mApp->mWidgetManager;
 	int aMouseX = aManager->mLastMouseX, aMouseY = aManager->mLastMouseY;
+	if (mHudAnchor >= 0)
+		aMouseX -= mApp->HudOffsetX(mHudAnchor);
 	if (mParentWidget)
 	{
 		Point anAbsPos = mParentWidget->GetAbsPos();

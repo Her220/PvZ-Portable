@@ -29,13 +29,18 @@ constexpr const double PI = 3.141592653589793;
 // ============================================================
 constexpr const int BOARD_WIDTH = 800;     //800        
 constexpr const int BOARD_HEIGHT = 600;     // 600
-constexpr const int WIDE_BOARD_WIDTH = 1025;         // antes 1300, posiblemente devolver
 constexpr const int BOARD_OFFSET = 0; 
 constexpr const int BOARD_BG_OFFSET = 0;  // Offset independiente para el fondo, 0 
 constexpr const int BOARD_EDGE = -110;      //ANTES 110 positivo, posiblemente devolver, los zombies la usan para llegar a la casa, y ganaban antes de tiempo
 constexpr const int BOARD_IMAGE_WIDTH_OFFSET = 1400; //1400
-constexpr const int BOARD_ICE_START = 800;
-constexpr const int LAWN_XMIN = 250;
+// Cuanto se recorrio el mundo a la derecha al quitar el BOARD_OFFSET original (220)
+// para mostrar la casa. Toda coordenada X del mundo del juego original = original + WORLD_OFFSET_X.
+constexpr const int WORLD_OFFSET_X = 220;
+// Borde derecho visible del patio: el mismo que el juego original (800) + WORLD_OFFSET_X.
+// Antes 1025, se veian 5 px de mas a la derecha comparado con el original.
+constexpr const int WIDE_BOARD_WIDTH = BOARD_WIDTH + WORLD_OFFSET_X;
+constexpr const int BOARD_ICE_START = 800 + WORLD_OFFSET_X;  // "sin hielo": borde derecho del patio original (800) + WORLD_OFFSET_X
+constexpr const int LAWN_XMIN = 40 + WORLD_OFFSET_X;  // antes 250 (40 + 210), quedaba 10 px a la izquierda de las casillas del fondo
 constexpr const int LAWN_YMIN = 80;
 constexpr const int HIGH_GROUND_HEIGHT = 30;
 constexpr const int SEEDBANK_MAX = 10;
@@ -82,3 +87,8 @@ constexpr const int STORESCREEN_COINBANK_X = 650;
 constexpr const int STORESCREEN_COINBANK_Y = 559;
 constexpr const int STORESCREEN_PAGESTRING_X = 470;
 constexpr const int STORESCREEN_PAGESTRING_Y = 500;
+
+// MODO DE PRUEBAS: desbloquea todos los modos (aventura terminada, minijuegos,
+// puzzles, supervivencia, todos los desafios) y da dinero infinito.
+// PONER EN false ANTES DE DISTRIBUIR.
+constexpr const bool PVZ_TEST_UNLOCK_ALL = true;

@@ -828,8 +828,8 @@ void SexyAppBase::AddDialog(int theDialogId, Dialog* theDialog)
 	if (theDialog->mWidth == 0)
 	{
 		// Set the dialog position ourselves
-		int aWidth = mWidth/2;
-		theDialog->Resize((mWidth - aWidth)/2, mHeight / 5, aWidth, theDialog->GetPreferredHeight(aWidth));
+		int aWidth = mWidgetManager->mWidth/2;
+		theDialog->Resize((mWidgetManager->mWidth - aWidth)/2, mWidgetManager->mHeight / 5, aWidth, theDialog->GetPreferredHeight(aWidth));
 	}
 
 	mDialogMap.insert(DialogMap::value_type(theDialogId, theDialog));

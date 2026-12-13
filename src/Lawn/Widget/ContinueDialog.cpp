@@ -43,7 +43,7 @@ ContinueDialog::ContinueDialog(LawnApp* theApp) : LawnDialog(
     {
         mDialogLines = TodStringTranslate("Do you want to continue your current game or restart the level?");
         mContinueButton = MakeButton(ContinueDialog::ContinueDialog_Continue, this, "[CONTINUE_BUTTON]");
-        mNewGameButton = MakeButton(ContinueDialog::ContinueDialog_NewGame, this, "[RESTART_LEVEL]");
+        mNewGameButton = MakeButton(ContinueDialog::ContinueDialog_NewGame, this, mApp->mStringProperties.count("RESTART_LEVEL_BUTTON") ? "[RESTART_LEVEL_BUTTON]" : "[RESTART_LEVEL]"); // en este pak [RESTART_LEVEL] es la pregunta de confirmacion; el texto del boton es [RESTART_LEVEL_BUTTON]
     }
     else
     {

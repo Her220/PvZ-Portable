@@ -23,6 +23,7 @@
 #include "../../LawnApp.h"
 #include "../System/Music.h"
 #include "ChallengeScreen.h"
+#include "GameConstants.h"
 #include "../../Resources.h"
 #include "../ToolTipWidget.h"
 #include "../System/PlayerInfo.h"
@@ -117,7 +118,7 @@ ChallengeScreen::ChallengeScreen(LawnApp* theApp, ChallengePage thePage)
 	mPageIndex = thePage;
 	mApp = theApp;
 	mClip = false;
-	mCheatEnableChallenges = false;
+	mCheatEnableChallenges = PVZ_TEST_UNLOCK_ALL; // modo de pruebas: todos los desafios abiertos
 	mUnlockState = UNLOCK_OFF;
 	mUnlockChallengeIndex = -1;
 	mUnlockStateCounter = 0;
@@ -261,6 +262,9 @@ void ChallengeScreen::SetUnlockChallengeIndex(ChallengePage thePage, bool theIsI
 
 int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
 {
+	if (PVZ_TEST_UNLOCK_ALL)
+		return 0;	// modo de pruebas: nada bloqueado
+
 	const ChallengeDefinition& aDef = GetChallengeDefinition(theChallengeIndex);
 	if (mApp->mGameMode == GAMEMODE_UPSELL && mApp->mGameScene == SCENE_LEVEL_INTRO)
 	{

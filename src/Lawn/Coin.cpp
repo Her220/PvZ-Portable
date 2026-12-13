@@ -383,7 +383,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
     case CoinMotion::COIN_MOTION_FROM_BOSS:
         mVelY = -5.0f;
         mVelX = -3.0f;
-        mPosX = 750.0f;
+        mPosX = 750.0f + WORLD_OFFSET_X; // original 750 (premio que suelta el Zomboss)
         mPosY = mType == CoinType::COIN_AWARD_SILVER_SUNFLOWER ? 130.0f : 245.0f;
         mGroundY = mPosY + 40;
         break;
@@ -516,9 +516,9 @@ void Coin::UpdateFall()
         }
 
         mPosX += mVelX;
-        if (mPosX > BOARD_WIDTH - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
+        if (mPosX > WIDE_BOARD_WIDTH - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS) // antes BOARD_WIDTH (800): los soles de las columnas derechas saltaban hacia la izquierda
         {
-            mPosX = BOARD_WIDTH - mWidth;
+            mPosX = WIDE_BOARD_WIDTH - mWidth;
             mVelX = -0.4f - RandRangeFloat(0.0f, 0.4f);
         }
         else if (mPosX < 0.0f)
@@ -617,7 +617,10 @@ void Coin::UpdateFall()
 // GOTY @Patoke: 0x433BD0
 void Coin::UpdateCollected()
 {
+    // Los destinos son posiciones del HUD (contador de soles, de monedas, etc.),
+    // que se dibuja sin estirar; al final se convierten a coordenadas del patio.
     int aDestX, aDestY;
+    int aHudAnchor = LawnApp::HUD_ANCHOR_LEFT;
     if (IsSun())
     {
         aDestX = 15;
@@ -632,10 +635,12 @@ void Coin::UpdateCollected()
         {
             aDestX = 662;
             aDestY = 546;
+            aHudAnchor = LawnApp::HUD_ANCHOR_CENTER;	// la tienda se muestra centrada
         }
         else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mApp->mCrazyDaveState != CrazyDaveState::CRAZY_DAVE_OFF)
         {
             aDestX = 442;
+            aHudAnchor = LawnApp::HUD_ANCHOR_CENTER;	// contador de monedas centrado
         }
     }
     else if (IsPresentWithAdvice())
@@ -666,8 +671,11 @@ void Coin::UpdateCollected()
     {
         aDestX = 400 - mWidth / 2;
         aDestY = 200 - mHeight / 2;
+        aHudAnchor = LawnApp::HUD_ANCHOR_CENTER;	// centro de la pantalla
         mDisappearCounter++;
     }
+
+    aDestX = mApp->ScreenToBoardX(aDestX + mApp->HudOffsetX(aHudAnchor)) - mBoard->mX;
 
     if (IsLevelAward())
     {

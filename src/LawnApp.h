@@ -107,6 +107,7 @@ public:
 	LevelStats*						mLastLevelStats;
 	bool							mCloseRequest;
 	uint32_t						mAppCounter;
+	int								mBoardViewWidth;		// Ancho visible del patio en unidades del mundo (BOARD_WIDTH..WIDE_BOARD_WIDTH)
 	Music*							mMusic;
 	ReanimationID					mCrazyDaveReanimID;
 	CrazyDaveState					mCrazyDaveState;
@@ -212,6 +213,25 @@ public:
 	void							ModalOpen() override;
 	void							ModalClose() override;
 	void							PreDisplayHook() override;
+	void							ComputeLogicalSize();
+	// Vista del patio: el patio se dibuja en coordenadas del mundo y se estira
+	// horizontalmente para llenar mWidth. Los menus no usan esta vista.
+	bool							IsCenteredBoard() const;
+	int								BoardViewWidth() const;
+	int								BoardViewLeft() const;
+	int								ScreenToBoardX(int theScreenX) const;
+	int								BoardMouseX() const;
+	int								BoardMouseY() const;
+	void							BeginBoardView();
+	void							EndBoardView();
+	// HUD: se dibuja sin estirar, con su diseno original de 800 de ancho anclado
+	// a la izquierda, al centro o a la derecha de la pantalla real.
+	enum { HUD_ANCHOR_LEFT = 0, HUD_ANCHOR_CENTER = 1, HUD_ANCHOR_RIGHT = 2 };
+	int								HudOffsetX(int theAnchor) const;
+	void							BeginHudView(int theAnchor);
+	// Menus: sin patio, todos los widgets ven una pantalla virtual de 800x600
+	// centrada; con patio, ven el ancho real. Se aplica con mScreenBounds.
+	void							UpdateUILayout();
 	bool							ChangeDirHook(const char* theIntendedPath) override;
 	virtual bool					NeedRegister();
 	virtual void					UpdateRegisterInfo();

@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Jugar PvZ (Debug)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
+      "cwd": "${workspaceFolder}/build/Debug",
+      "preLaunchTask": "Compilar PvZ (Debug)",
+      "console": "integratedTerminal"
+    }
+  ]
+}

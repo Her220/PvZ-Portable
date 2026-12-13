@@ -55,6 +55,39 @@
 #include "misc/PerfTimer.h"
 #include "Widget/AchievementsScreen.h"
 
+// Activa la vista del patio (estirada) mientras se dibuja el Board y la
+// restaura al salir, por cualquier camino de return.
+// El recorte (clip) de Graphics se compara contra las coordenadas antes de la
+// proyeccion, asi que tambien se ajusta al rango visible de cada vista; si no,
+// lo que queda en x < 0 (por ejemplo la franja de los avisos) se recortaba.
+struct BoardViewScope
+{
+	LawnApp* mApp;
+	Graphics* mG;
+	Rect mOldClip;
+	BoardViewScope(LawnApp* theApp, Graphics* g) : mApp(theApp), mG(g), mOldClip(g->mClipRect)
+	{
+		mApp->BeginBoardView();
+		mG->mClipRect = Rect(mApp->BoardViewLeft(), mOldClip.mY, mApp->BoardViewWidth(), mOldClip.mHeight);
+	}
+	~BoardViewScope() { mG->mClipRect = mOldClip; mApp->EndBoardView(); }
+};
+
+// Dibuja un elemento del HUD sin estirar, anclado a la pantalla real, y al
+// salir regresa a la vista del patio.
+struct HudViewScope
+{
+	LawnApp* mApp;
+	Graphics* mG;
+	Rect mOldClip;
+	HudViewScope(LawnApp* theApp, Graphics* g, int theAnchor) : mApp(theApp), mG(g), mOldClip(g->mClipRect)
+	{
+		mApp->BeginHudView(theAnchor);
+		mG->mClipRect = Rect(-mApp->HudOffsetX(theAnchor), mOldClip.mY, mApp->mWidth, mOldClip.mHeight);
+	}
+	~HudViewScope() { mG->mClipRect = mOldClip; mApp->BeginBoardView(); }
+};
+
 //#define SEXY_MEMTRACE
 //#include "../SexyAppFramework/memmgr.h"
 
@@ -187,16 +220,19 @@ Board::Board(LawnApp* theApp)
 	mClip = false;
 	mDebugTextMode = DebugTextMode::DEBUG_TEXT_NONE;
 	mMenuButton = new GameButton(0);
+	mMenuButton->mHudAnchor = LawnApp::HUD_ANCHOR_RIGHT;
 	mMenuButton->mDrawStoneButton = true;
 	mStoreButton = nullptr;
 	mIgnoreMouseUp = false;
+	mToolTipHud = false;
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
 	{
 		mMenuButton->SetLabel("[MAIN_MENU_BUTTON]");
-		mMenuButton->Resize(mApp->mWidth - 172, -10, 163, 46); // (628 , -10, 163, 46)
+		mMenuButton->Resize(BOARD_WIDTH - 172, -10, 163, 46); // (628 , -10, 163, 46)
 
 		mStoreButton = new GameButton(1);
+		mStoreButton->mHudAnchor = LawnApp::HUD_ANCHOR_RIGHT;
 		mStoreButton->mButtonImage = IMAGE_ZENSHOPBUTTON;
 		mStoreButton->mOverImage = IMAGE_ZENSHOPBUTTON_HIGHLIGHT;
 		mStoreButton->mDownImage = IMAGE_ZENSHOPBUTTON_HIGHLIGHT;
@@ -206,12 +242,13 @@ Board::Board(LawnApp* theApp)
 	else
 	{
 		mMenuButton->SetLabel("[MENU_BUTTON]");
-		mMenuButton->Resize(mApp->mWidth - 119, -10, 117, 46); //(681, -10, 117, 46)
+		mMenuButton->Resize(BOARD_WIDTH - 119, -10, 117, 46); //(681, -10, 117, 46)
 	}
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 	{
 		mStoreButton = new GameButton(1);
+		mStoreButton->mHudAnchor = LawnApp::HUD_ANCHOR_CENTER;
 		mStoreButton->mDrawStoneButton = true;
 		mStoreButton->mBtnNoDraw = true;
 		mStoreButton->mDisabled = true;
@@ -220,9 +257,10 @@ Board::Board(LawnApp* theApp)
 	if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL)
 	{
 		mMenuButton->SetLabel("[MAIN_MENU_BUTTON]");
-		mMenuButton->Resize(mApp->mWidth - 172, -10, 163, 46); // (628 , -10, 163, 46)
+		mMenuButton->Resize(BOARD_WIDTH - 172, -10, 163, 46); // (628 , -10, 163, 46)
 
 		mStoreButton = new GameButton(1);
+		mStoreButton->mHudAnchor = LawnApp::HUD_ANCHOR_RIGHT;
 		mStoreButton->mDrawStoneButton = true;
 		mStoreButton->mBtnNoDraw = true;
 		mStoreButton->SetLabel("[GET_FULL_VERSION_BUTTON]");
@@ -2688,7 +2726,7 @@ bool Board::CanAddBobSled()
 {
 	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
 	{
-		if (mIceTimer[aRow] > 0 && mIceMinX[aRow] < 700)
+		if (mIceTimer[aRow] > 0 && mIceMinX[aRow] < 700 + WORLD_OFFSET_X) // original 700
 		{
 			return true;
 		}
@@ -2746,7 +2784,7 @@ void Board::RemoveZombiesForRepick()
 	Zombie* aZombie = nullptr;
 	while (IterateZombies(aZombie))
 	{
-		if (!aZombie->IsDeadOrDying() && aZombie->mMindControlled && aZombie->mPosX > 720)
+		if (!aZombie->IsDeadOrDying() && aZombie->mMindControlled && aZombie->mPosX > 720 + WORLD_OFFSET_X) // original 720
 		{
 			aZombie->DieNoLoot();
 		}
@@ -2768,7 +2806,7 @@ void Board::RemoveCutsceneZombies()
 bool Board::IsIceAt(int theGridX, int theGridY)
 {
 	TOD_ASSERT(theGridY >= 0 && theGridY < MAX_GRID_SIZE_Y);
-	if (mIceTimer[theGridY] == 0 || mIceMinX[theGridY] > 750)
+	if (mIceTimer[theGridY] == 0 || mIceMinX[theGridY] > 750 + WORLD_OFFSET_X) // original 750
 		return false;
 
 	return theGridX >= PixelToGridXKeepOnBoard(mIceMinX[theGridY] + 12, 0);
@@ -3007,13 +3045,13 @@ PlantingReason Board::CanPlantAt(int theGridX, int theGridY, SeedType theSeedTyp
 
 void Board::UpdateCursor()
 {
-	int aMouseX = mApp->mWidgetManager->mLastMouseX - mX;
-	int aMouseY = mApp->mWidgetManager->mLastMouseY - mY;
+	int aMouseX = mApp->BoardMouseX() - mX;
+	int aMouseY = mApp->BoardMouseY() - mY;
 	bool aShowFinger = false;
 	bool aShowDrag = false;
 	bool aHideCursor = false;
 
-	if (mApp->mSeedChooserScreen && mApp->mSeedChooserScreen->Contains(aMouseX + mX, aMouseY + mY))
+	if (mApp->mSeedChooserScreen && mApp->mSeedChooserScreen->Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY))
 		return;
 
 	if (mApp->GetDialogCount() > 0)
@@ -3102,14 +3140,32 @@ void Board::UpdateCursor()
 	}
 }
 
+// El WidgetManager entrega coordenadas de pantalla relativas al Board; el patio
+// vive en coordenadas del mundo (estiradas), asi que se convierten aqui.
+int Board::ScreenLocalToBoardX(int x) const
+{
+	return mApp->ScreenToBoardX(x + mX) - mX;
+}
+
+// Inverso: de coordenada local del patio (mundo) a coordenada local del HUD
+// con el ancla indicada. Sirve para revisar clics sobre la barra de semillas,
+// la pala, los botones del Zen Garden, etc.
+int Board::BoardLocalToHudX(int x, int theAnchor) const
+{
+	int aScreenX = (x + mX - mApp->BoardViewLeft()) * mApp->mWidth / mApp->BoardViewWidth();
+	return aScreenX - mX - mApp->HudOffsetX(theAnchor);
+}
+
 void Board::MouseMove(int x, int y)
 {
+	x = ScreenLocalToBoardX(x);
 	Widget::MouseMove(x, y);
 	mChallenge->MouseMove(x, y);
 }
 
 void Board::MouseDrag(int x, int y)
 {
+	x = ScreenLocalToBoardX(x);
 	Widget::MouseDrag(x, y);
 	mChallenge->MouseMove(x, y);
 }
@@ -3211,8 +3267,8 @@ void Board::UpdateMousePosition()
 	}
 
 	SeedType aCursorSeedType = GetSeedTypeInCursor();
-	int aMouseX = mApp->mWidgetManager->mLastMouseX - mX;
-	int aMouseY = mApp->mWidgetManager->mLastMouseY - mY;
+	int aMouseX = mApp->BoardMouseX() - mX;
+	int aMouseY = mApp->BoardMouseY() - mY;
 
 	// 破罐者关卡中，检测并高亮鼠标悬浮的罐子
 	if (mApp->IsScaryPotterLevel())
@@ -3266,8 +3322,8 @@ void Board::UpdateMousePosition()
 	// 咖啡豆及坚果包扎术
 	if (aCursorSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->BoardMouseX(), mApp->BoardMouseY(), aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->BoardMouseX(), mApp->BoardMouseY(), aCursorSeedType);
 
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mIsAsleep && CanPlantAt(aGridX, aGridY, SeedType::SEED_INSTANT_COFFEE) == PlantingReason::PLANTING_OK)
@@ -3277,8 +3333,8 @@ void Board::UpdateMousePosition()
 	}
 	else if (aCursorSeedType == SeedType::SEED_WALLNUT || aCursorSeedType == SeedType::SEED_TALLNUT)
 	{
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->BoardMouseX(), mApp->BoardMouseY(), aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->BoardMouseX(), mApp->BoardMouseY(), aCursorSeedType);
 
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN);
 		if (aPlant && aPlant->mSeedType == aCursorSeedType && CanPlantAt(aGridX, aGridY, aCursorSeedType) == PlantingReason::PLANTING_OK)
@@ -3288,8 +3344,8 @@ void Board::UpdateMousePosition()
 	}
 	else if (aCursorSeedType == SeedType::SEED_PUMPKINSHELL)
 	{
-		int aGridX = PlantingPixelToGridX(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
-		int aGridY = PlantingPixelToGridY(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY, aCursorSeedType);
+		int aGridX = PlantingPixelToGridX(mApp->BoardMouseX(), mApp->BoardMouseY(), aCursorSeedType);
+		int aGridY = PlantingPixelToGridY(mApp->BoardMouseX(), mApp->BoardMouseY(), aCursorSeedType);
 
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && CanPlantAt(aGridX, aGridY, SeedType::SEED_PUMPKINSHELL) == PlantingReason::PLANTING_OK)
@@ -3307,8 +3363,9 @@ void Board::UpdateToolTip()
 		return;
 	}
 
-	int aMouseX = mApp->mWidgetManager->mLastMouseX - mX;
-	int aMouseY = mApp->mWidgetManager->mLastMouseY - mY;
+	int aMouseX = mApp->BoardMouseX() - mX;
+	int aMouseY = mApp->BoardMouseY() - mY;
+	mToolTipHud = false;
 
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO)
 	{
@@ -3318,7 +3375,7 @@ void Board::UpdateToolTip()
 			return;
 		}
 
-		if (mSeedBank->ContainsPoint(mWidgetManager->mLastMouseX, mWidgetManager->mLastMouseY) ||
+		if (mSeedBank->ContainsPoint(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY) ||
 			mApp->mSeedChooserScreen->mAlmanacButton->IsMouseOver() ||
 			mApp->mSeedChooserScreen->mStoreButton->IsMouseOver() ||
 			mApp->mSeedChooserScreen->mImitaterButton->IsMouseOver())
@@ -3397,6 +3454,8 @@ void Board::UpdateToolTip()
 
 	HitResult aHitResult;
 	MouseHitTest(aMouseX, aMouseY, &aHitResult);
+	// Los tooltips de abajo (pala, botones del Zen Garden, sobres) son del HUD
+	mToolTipHud = true;
 
 	switch (aHitResult.mObjectType)
 	{
@@ -4242,15 +4301,17 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 		return true;
 	}
 
+	// La barra de semillas, la pala y los botones del Zen Garden son HUD (izquierda)
+	int aHudX = BoardLocalToHudX(x, LawnApp::HUD_ANCHOR_LEFT);
 	Rect aShovelButtonRect = GetShovelButtonRect();
-	if (mSeedBank->MouseHitTest(x, y, theHitResult))
+	if (mSeedBank->MouseHitTest(aHudX, y, theHitResult))
 	{
 		if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_NORMAL || 
 			mCursorObject->mCursorType == CursorType::CURSOR_TYPE_COBCANNON_TARGET || 
 			mCursorObject->mCursorType == CursorType::CURSOR_TYPE_HAMMER)
 			return true;
 	}
-	if (mShowShovel && aShovelButtonRect.Contains(x, y) && CanInteractWithBoardButtons())
+	if (mShowShovel && aShovelButtonRect.Contains(aHudX, y) && CanInteractWithBoardButtons())
 	{
 		theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_SHOVEL;
 		return true;
@@ -4327,7 +4388,7 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 					GetZenButtonRect(aTool, aButtonRect);
 				}
 
-				if (aButtonRect.Contains(x, y))
+				if (aButtonRect.Contains(aHudX, y))
 				{
 					theHitResult->mObjectType = (GameObjectType)aTool;
 					return true;
@@ -4358,7 +4419,7 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 	if (mApp->IsSlotMachineLevel())
 	{
 		Rect aSlotMachineHandleRect = mChallenge->SlotMachineGetHandleRect();
-		if (aSlotMachineHandleRect.Contains(x, y) && mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_NORMAL && !HasLevelAwardDropped())
+		if (aSlotMachineHandleRect.Contains(aHudX, y) && mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_NORMAL && !HasLevelAwardDropped())
 		{
 			theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_SLOT_MACHINE_HANDLE;
 			return true;
@@ -4478,6 +4539,7 @@ void Board::PickUpTool(GameObjectType theObjectType)
 
 void Board::MouseDown(int x, int y, int theClickCount)
 {
+	x = ScreenLocalToBoardX(x);
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
 	mIgnoreMouseUp = !CanInteractWithBoardButtons();
@@ -4699,6 +4761,7 @@ bool Board::CanInteractWithBoardButtons()
 
 void Board::MouseUp(int x, int y, int theClickCount)
 {
+	x = ScreenLocalToBoardX(x);
 	Widget::MouseUp(x, y, theClickCount);
 	if (mIgnoreMouseUp)
 	{
@@ -5182,12 +5245,12 @@ void Board::ZombiesWon(Zombie* theZombie)
 		if (aZombie == theZombie)
 			continue;
 
-		if (aZombie->GetZombieRect().mX < -50 || 
+		if (aZombie->GetZombieRect().mX < -50 + WORLD_OFFSET_X || // original -50
 			aZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE || 
 			aZombie->mZombiePhase == ZombiePhase::PHASE_DANCER_RISING)
 		{
 			if ((aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR) && 
-				aZombie->IsDeadOrDying() && aZombie->mPosX < 140)
+				aZombie->IsDeadOrDying() && aZombie->mPosX < 140 + WORLD_OFFSET_X) // original 140
 			{
 				aZombie->DieNoLoot();
 			}
@@ -5328,7 +5391,7 @@ void Board::UpdateSunSpawning()
 	mNumSunsFallen++;
 	mSunCountDown = std::min(SUN_COUNTDOWN_MAX, SUN_COUNTDOWN + mNumSunsFallen * 10) + Rand(SUN_COUNTDOWN_RANGE);
 	CoinType aSunType = mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_SUNNY_DAY ? CoinType::COIN_LARGESUN : CoinType::COIN_SUN;
-	AddCoin(RandRangeInt(100, 649), 60, aSunType, CoinMotion::COIN_MOTION_FROM_SKY);
+	AddCoin(RandRangeInt(LAWN_XMIN + 60, LAWN_XMIN + 609), 60, aSunType, CoinMotion::COIN_MOTION_FROM_SKY); // antes 100..649 (relativo a LAWN_XMIN 40 original)
 }
 
 void Board::NextWaveComing()
@@ -5903,7 +5966,7 @@ void Board::Update()
 	if (mBackground == BackgroundType::BACKGROUND_3_POOL && mPoolSparklyParticleID == ParticleSystemID::PARTICLESYSTEMID_NULL && mDrawCount > 0)
 	{
 		int aRenderPosition = MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, 2, 0);
-		TodParticleSystem* aPoolParticle = mApp->AddTodParticle(450, 295, aRenderPosition, ParticleEffect::PARTICLE_POOL_SPARKLY);
+		TodParticleSystem* aPoolParticle = mApp->AddTodParticle(450 + WORLD_OFFSET_X, 295, aRenderPosition, ParticleEffect::PARTICLE_POOL_SPARKLY); // original 450
 		mPoolSparklyParticleID = mApp->ParticleGetID(aPoolParticle);
 	}
 
@@ -5913,8 +5976,8 @@ void Board::Update()
 	UpdateFog();
 	mChallenge->Update();
 	UpdateLevelEndSequence();
-	mPrevMouseX = mApp->mWidgetManager->mLastMouseX;
-	mPrevMouseY = mApp->mWidgetManager->mLastMouseY;
+	mPrevMouseX = mApp->BoardMouseX();
+	mPrevMouseY = mApp->BoardMouseY();
 }
 
 // GOTY @Patoke: 0x418940
@@ -5959,11 +6022,11 @@ void Board::DrawIce(Graphics* g, int theGridY)
 	}
 
 	int aBeginningX = mIceMinX[theGridY] + 13, aDeltaX;
-	for (int aPosX = aBeginningX; aPosX < BOARD_WIDTH; aPosX += aDeltaX)
+	for (int aPosX = aBeginningX; aPosX < WIDE_BOARD_WIDTH; aPosX += aDeltaX) // antes BOARD_WIDTH: el hielo llega al borde derecho del patio
 	{
 		if (aPosX == aBeginningX)
 		{
-			aDeltaX = (BOARD_WIDTH - aBeginningX) % aWidth;
+			aDeltaX = (WIDE_BOARD_WIDTH - aBeginningX) % aWidth;
 			if (!aDeltaX) aDeltaX = aWidth;
 		}
 		else aDeltaX = aWidth;
@@ -6034,7 +6097,11 @@ void Board::DrawBackdrop(Graphics* g)
 	}
 	if (StageHasPool())
 	{
-		mApp->mPoolEffect->PoolEffectDraw(g, StageIsNight());
+		// El agua usa coordenadas del juego original (tambien la usan Almanaque y Creditos),
+		// asi que aqui se desplaza al mundo actual.
+		Graphics aPoolG(*g);
+		aPoolG.mTransX += WORLD_OFFSET_X;
+		mApp->mPoolEffect->PoolEffectDraw(&aPoolG, StageIsNight());
 	}
 	if (mTutorialState == TutorialState::TUTORIAL_LEVEL_1_PLANT_PEASHOOTER)
 	{
@@ -6047,7 +6114,7 @@ void Board::DrawBackdrop(Graphics* g)
 	mChallenge->DrawBackdrop(g);
 	if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && StageHasGraveStones())
 	{
-		g->DrawImage(Sexy::IMAGE_NIGHT_GRAVE_GRAPHIC, 1092, 40);
+		g->DrawImage(Sexy::IMAGE_NIGHT_GRAVE_GRAPHIC, 1092 + WORLD_OFFSET_X, 40); // original 1092 (tumbas de la calle en la vista previa)
 	}
 }
 
@@ -6558,14 +6625,54 @@ void Board::DrawGameObjects(Graphics* g)
 		case RenderObjectType::RENDER_ITEM_PARTICLE:
 		{
 			TodParticleSystem* aParticle = aRenderItem.mParticleSytem;
-			aParticle->Draw(g);
+			if (aParticle->mEffectType == ParticleEffect::PARTICLE_SEED_PACKET_FLASH ||
+				aParticle->mEffectType == ParticleEffect::PARTICLE_SEED_PACKET_PICK)
+			{
+				// Efectos que se colocan sobre la barra de semillas / pala: son del HUD
+				HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_LEFT);
+				aParticle->Draw(g);
+			}
+			else
+			{
+				aParticle->Draw(g);
+			}
 			break;
 		}
 
 		case RenderObjectType::RENDER_ITEM_REANIMATION:
 		{
 			Reanimation* aReanimation = aRenderItem.mReanimation;
-			aReanimation->Draw(g);
+			if (aReanimation->mReanimationType == ReanimationType::REANIM_READYSETPLANT ||
+				aReanimation->mReanimationType == ReanimationType::REANIM_FINAL_WAVE)
+			{
+				// Letreros que van centrados en la pantalla: HUD centrado, sin estirar
+				HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_CENTER);
+				aReanimation->Draw(g);
+			}
+			else if (aReanimation->mReanimationType == ReanimationType::REANIM_ZOMBIES_WON)
+			{
+				// "Los zombis se comieron tus cerebros": centrado y sin estirar. Su
+				// oscurecimiento ("fullscreen") mide 800, asi que se extiende a los lados.
+				HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_CENTER);
+				int aSideWidth = mApp->HudOffsetX(LawnApp::HUD_ANCHOR_CENTER);
+				if (aSideWidth > 0)
+				{
+					ReanimatorTransform aFade;
+					aReanimation->GetCurrentTransform(aReanimation->FindTrackIndex("fullscreen"), &aFade);
+					int anAlpha = ClampInt(FloatRoundToInt(aFade.mAlpha * 255), 0, 255);
+					if (aFade.mFrame >= 0 && anAlpha > 0)
+					{
+						g->SetColor(Color(0, 0, 0, anAlpha));
+						g->FillRect(-aSideWidth - mX, -mY, aSideWidth, BOARD_HEIGHT);
+						g->FillRect(BOARD_WIDTH - mX, -mY, aSideWidth, BOARD_HEIGHT);
+					}
+				}
+				aReanimation->Draw(g);
+			}
+			else
+			{
+				aReanimation->Draw(g);
+			}
 			break;
 		}
 
@@ -6652,6 +6759,7 @@ bool Board::ProgressMeterHasFlags()
 // GOTY @Patoke: 0x419E30
 void Board::DrawProgressMeter(Graphics* g)
 {
+	HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_RIGHT);
 	if (!HasProgressMeter())
 		return;
 
@@ -6749,10 +6857,10 @@ void Board::DrawHouseDoorBottom(Graphics* g)
 {
 	switch (mBackground)
 	{
-	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_INTERIOR_OVERLAY, -126, 225);		break;
-	case BackgroundType::BACKGROUND_2_NIGHT:	g->DrawImage(Sexy::IMAGE_BACKGROUND2_GAMEOVER_INTERIOR_OVERLAY, -125, 196);		break;
-	case BackgroundType::BACKGROUND_3_POOL:		g->DrawImage(Sexy::IMAGE_BACKGROUND3_GAMEOVER_INTERIOR_OVERLAY, -171, 241);		break;
-	case BackgroundType::BACKGROUND_4_FOG:		g->DrawImage(Sexy::IMAGE_BACKGROUND4_GAMEOVER_INTERIOR_OVERLAY, -172, 246);		break;
+	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_INTERIOR_OVERLAY, -126 + WORLD_OFFSET_X, 225);		break;
+	case BackgroundType::BACKGROUND_2_NIGHT:	g->DrawImage(Sexy::IMAGE_BACKGROUND2_GAMEOVER_INTERIOR_OVERLAY, -125 + WORLD_OFFSET_X, 196);		break;
+	case BackgroundType::BACKGROUND_3_POOL:		g->DrawImage(Sexy::IMAGE_BACKGROUND3_GAMEOVER_INTERIOR_OVERLAY, -171 + WORLD_OFFSET_X, 241);		break;
+	case BackgroundType::BACKGROUND_4_FOG:		g->DrawImage(Sexy::IMAGE_BACKGROUND4_GAMEOVER_INTERIOR_OVERLAY, -172 + WORLD_OFFSET_X, 246);		break;
 	default:																													break;
 	}
 }
@@ -6761,12 +6869,12 @@ void Board::DrawHouseDoorTop(Graphics* g)
 {
 	switch (mBackground)
 	{
-	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_MASK, -130, 202);		break;
-	case BackgroundType::BACKGROUND_2_NIGHT:	g->DrawImage(Sexy::IMAGE_BACKGROUND2_GAMEOVER_MASK, -128, 207);		break;
-	case BackgroundType::BACKGROUND_3_POOL:		g->DrawImage(Sexy::IMAGE_BACKGROUND3_GAMEOVER_MASK, -172, 234);		break;
-	case BackgroundType::BACKGROUND_4_FOG:		g->DrawImage(Sexy::IMAGE_BACKGROUND4_GAMEOVER_MASK, -173, 133);		break;
-	case BackgroundType::BACKGROUND_5_ROOF:		g->DrawImage(Sexy::IMAGE_BACKGROUND5_GAMEOVER_MASK, -220, 81);		break;
-	case BackgroundType::BACKGROUND_6_BOSS:		g->DrawImage(Sexy::IMAGE_BACKGROUND6_GAMEOVER_MASK, -220, 81);		break;
+	case BackgroundType::BACKGROUND_1_DAY:		g->DrawImage(Sexy::IMAGE_BACKGROUND1_GAMEOVER_MASK, -130 + WORLD_OFFSET_X, 202);		break;
+	case BackgroundType::BACKGROUND_2_NIGHT:	g->DrawImage(Sexy::IMAGE_BACKGROUND2_GAMEOVER_MASK, -128 + WORLD_OFFSET_X, 207);		break;
+	case BackgroundType::BACKGROUND_3_POOL:		g->DrawImage(Sexy::IMAGE_BACKGROUND3_GAMEOVER_MASK, -172 + WORLD_OFFSET_X, 234);		break;
+	case BackgroundType::BACKGROUND_4_FOG:		g->DrawImage(Sexy::IMAGE_BACKGROUND4_GAMEOVER_MASK, -173 + WORLD_OFFSET_X, 133);		break;
+	case BackgroundType::BACKGROUND_5_ROOF:		g->DrawImage(Sexy::IMAGE_BACKGROUND5_GAMEOVER_MASK, -220 + WORLD_OFFSET_X, 81);		break;
+	case BackgroundType::BACKGROUND_6_BOSS:		g->DrawImage(Sexy::IMAGE_BACKGROUND6_GAMEOVER_MASK, -220 + WORLD_OFFSET_X, 81);		break;
 	default:																										break;
 	}
 }
@@ -6774,6 +6882,7 @@ void Board::DrawHouseDoorTop(Graphics* g)
 // GOTY @Patoke: 0x41A700
 void Board::DrawLevel(Graphics* g)
 {
+	HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_RIGHT);
 	// ====================================================================================================
 	// ▲ 获取完整的关卡名称的字符串
 	// ====================================================================================================
@@ -7296,6 +7405,7 @@ void Board::DrawFadeOut(Graphics* g)
 
 void Board::DrawTopRightUI(Graphics* g)
 {
+	HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_RIGHT);
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
 	{
 		if (mChallenge->mChallengeState == STATECHALLENGE_ZEN_FADING)
@@ -7353,27 +7463,30 @@ void Board::DrawUIBottom(Graphics* g)
 		g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
 		g->DrawImage(
 			IMAGE_BACKGROUND_GREENHOUSE_OVERLAY, 
-			Rect(0, 0, BOARD_WIDTH, BOARD_HEIGHT), // TALVEZ cambiar
+			Rect(0, 0, BOARD_WIDTH, BOARD_HEIGHT), // correcto: Zen Garden/acuario son escenas de 800 centradas
 			Rect(0, 0, IMAGE_BACKGROUND_GREENHOUSE_OVERLAY->mWidth, IMAGE_BACKGROUND_GREENHOUSE_OVERLAY->mHeight)
 		);
 		g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
 	}
 
-	if (mApp->mGameScene != GameScenes::SCENE_ZOMBIES_WON)
 	{
-		if (mSeedBank->BeginDraw(g))
+		HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_LEFT);
+		if (mApp->mGameScene != GameScenes::SCENE_ZOMBIES_WON)
 		{
-			mSeedBank->Draw(g);
-			mSeedBank->EndDraw(g);
+			if (mSeedBank->BeginDraw(g))
+			{
+				mSeedBank->Draw(g);
+				mSeedBank->EndDraw(g);
+			}
+
+			if (mAdvice->mMessageStyle == MessageStyle::MESSAGE_STYLE_SLOT_MACHINE)
+			{
+				mAdvice->Draw(g);
+			}
 		}
 
-		if (mAdvice->mMessageStyle == MessageStyle::MESSAGE_STYLE_SLOT_MACHINE)
-		{
-			mAdvice->Draw(g);
-		}
+		DrawShovel(g);
 	}
-
-	DrawShovel(g);
 	if (!StageHasFog())
 	{
 		DrawTopRightUI(g);
@@ -7394,6 +7507,7 @@ void Board::DrawUICoinBank(Graphics* g)
 	{
 		aPosX = 450 - mX;
 	}
+	HudViewScope aHud(mApp, g, aPosX == 57 ? LawnApp::HUD_ANCHOR_LEFT : LawnApp::HUD_ANCHOR_CENTER);
 
 	g->SetColorizeImages(true);
 	int anAlpha = ClampInt(255 * mCoinBankFadeCount / 15, 0, 255);
@@ -7518,7 +7632,7 @@ void Board::DrawFog(Graphics* g)
 			int aCelLook = mGridCelLook[x][y % MAX_GRID_SIZE_Y];
 			int aCelCol = aCelLook % 8;
 			// 本格浓雾横坐标 = 列 * 80 + 浓雾偏移 - 15，纵坐标 = 行 * 85 + 20
-			float aPosX = x * 80 + mFogOffset - 15;
+			float aPosX = x * 80 + mFogOffset - 15 + WORLD_OFFSET_X; // original sin WORLD_OFFSET_X
 			float aPosY = y * 85 + 20;
 			// 浓雾动画依赖 900 和 500 两个周期，取最小公倍数 4500 帧后局部取模，避免大数转 float 精度丢失。
 			constexpr uint32_t FOG_ANIM_PERIOD = 4500;
@@ -7569,7 +7683,7 @@ void Board::DrawUITop(Graphics* g)
 	if (mTimeStopCounter > 0)
 	{
 		g->SetColor(Color(200, 200, 200, 210));
-		g->FillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+		g->FillRect(mApp->BoardViewLeft() - mX, -mY, mApp->BoardViewWidth(), BOARD_HEIGHT); // toda la vista del patio
 	}
 
 	if (mApp->mGameScene == GameScenes::SCENE_PLAYING || mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
@@ -7579,13 +7693,14 @@ void Board::DrawUITop(Graphics* g)
 	}
 	if (mStoreButton && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 	{
+		HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_CENTER);
 		mStoreButton->Draw(g);
 	}
 
 	if ((mApp->mGameMode == GameMode::GAMEMODE_UPSELL || mApp->mGameMode == GameMode::GAMEMODE_INTRO) && mCutScene->mUpsellHideBoard)
 	{
 		g->SetColor(Color(0, 0, 0));
-		g->FillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+		g->FillRect(mApp->BoardViewLeft() - mX, -mY, mApp->BoardViewWidth(), BOARD_HEIGHT); // toda la vista del patio
 	}
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL)
@@ -7602,6 +7717,7 @@ void Board::DrawUITop(Graphics* g)
 		mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM || 
 		IsScaryPotterDaveTalking())
 	{
+		HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_LEFT);
 		Graphics aScreenSpace(*g);
 		aScreenSpace.mTransX -= mX;
 		aScreenSpace.mTransY -= mY;
@@ -7610,6 +7726,7 @@ void Board::DrawUITop(Graphics* g)
 
 	if (mAdvice->mMessageStyle != MessageStyle::MESSAGE_STYLE_SLOT_MACHINE)
 	{
+		HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_CENTER);
 		mAdvice->Draw(g);
 	}
 
@@ -7619,7 +7736,15 @@ void Board::DrawUITop(Graphics* g)
 		mCursorObject->EndDraw(g);
 	}
 
-	mToolTip->Draw(g);
+	if (mToolTipHud)
+	{
+		HudViewScope aHud(mApp, g, LawnApp::HUD_ANCHOR_LEFT);
+		mToolTip->Draw(g);
+	}
+	else
+	{
+		mToolTip->Draw(g);
+	}
 	DrawDebugText(g);
 	DrawDebugObjectRects(g);
 }
@@ -7628,6 +7753,8 @@ void Board::Draw(Graphics* g)
 {
 	if (mApp->GetDialog(Dialogs::DIALOG_STORE) || mApp->GetDialog(Dialogs::DIALOG_ALMANAC))
 		return;
+
+	BoardViewScope aBoardView(mApp, g);
 
 	g->SetLinearBlend(true);
 
@@ -8545,14 +8672,14 @@ void Board::KeyChar(char theChar)
 		if (!CanAddBobSled())
 		{
 			int aRow = Rand(5);
-			int aPos = 400;
+			int aPos = 400 + WORLD_OFFSET_X; // original 400
 			if (StageHasPool())
 			{
 				aRow = Rand(2);
 			}
 			else if (StageHasRoof())
 			{
-				aPos = 500;
+				aPos = 500 + WORLD_OFFSET_X; // original 500
 			}
 			mIceTimer[aRow] = 3000;
 			mIceMinX[aRow] = aPos;
@@ -9066,9 +9193,10 @@ float Board::GetPosYBasedOnRow(float thePosX, int theRow)
 	if (StageHasRoof())
 	{
 		float aSlopeOffset = 0.0f;
-		if (thePosX < 440.0f)
+		// Inicio de la pendiente del techo: 440 original + WORLD_OFFSET_X
+		if (thePosX < 440.0f + WORLD_OFFSET_X)
 		{
-			aSlopeOffset = (440.0f - thePosX) * 0.25f;
+			aSlopeOffset = (440.0f + WORLD_OFFSET_X - thePosX) * 0.25f;
 		}
 
 		return GridToPixelY(8, theRow) + aSlopeOffset;
@@ -9573,7 +9701,7 @@ void Board::DoFwoosh(int theRow)
 			aOriReanim->ReanimationDie();
 		}
 
-		float aPosX = 750.0f * i / 11.0f + 10.0f;
+		float aPosX = 750.0f * i / 11.0f + 10.0f + WORLD_OFFSET_X; // fuego del Jalapeno a lo largo de la fila (original sin WORLD_OFFSET_X)
 		float aPosY = GetPosYBasedOnRow(aPosX + 10.0f, theRow) - 10.0f;
 		Reanimation* aFwoosh = mApp->AddReanimation(aPosX, aPosY, aRenderOrder, ReanimationType::REANIM_JALAPENO_FIRE);
 		aFwoosh->SetFramesForLayer("anim_flame");
