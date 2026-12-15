@@ -19,35 +19,35 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __MUSIC_H__
-#define __MUSIC_H__
+#ifndef PVZP_LAWN_SYSTEM_MUSIC_H
+#define PVZP_LAWN_SYSTEM_MUSIC_H
 
 #include <cstdint>
 #include <string>
-#include <SDL_mixer_ext/SDL_mixer_ext.h>
+#include <string_view>
 
 class LawnApp;
 namespace Sexy
 {
-	class MusicInterface;
+class MusicInterface;
 };
 
 enum MusicTune : int32_t
 {
 	MUSIC_TUNE_NONE = -1,
-	MUSIC_TUNE_DAY_GRASSWALK = 1,				// 白天草地关卡
-	MUSIC_TUNE_NIGHT_MOONGRAINS,				// 黑夜草地关卡
-	MUSIC_TUNE_POOL_WATERYGRAVES,				// 白天泳池关卡
-	MUSIC_TUNE_FOG_RIGORMORMIST,				// 黑夜泳池关卡
-	MUSIC_TUNE_ROOF_GRAZETHEROOF,				// 屋顶关卡
-	MUSIC_TUNE_CHOOSE_YOUR_SEEDS,				// 选卡界面/小游戏界面
-	MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME,		// 主菜单
-	MUSIC_TUNE_ZEN_GARDEN,						// 禅境花园
-	MUSIC_TUNE_PUZZLE_CEREBRAWL,				// 解谜模式
-	MUSIC_TUNE_MINIGAME_LOONBOON,				// 小游戏
-	MUSIC_TUNE_CONVEYER,						// 传送带关卡
-	MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC,		// 僵王博士关卡
-	MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN,	// MV
+	MUSIC_TUNE_DAY_GRASSWALK = 1,
+	MUSIC_TUNE_NIGHT_MOONGRAINS,
+	MUSIC_TUNE_POOL_WATERYGRAVES,
+	MUSIC_TUNE_FOG_RIGORMORMIST,
+	MUSIC_TUNE_ROOF_GRAZETHEROOF,
+	MUSIC_TUNE_CHOOSE_YOUR_SEEDS,				// seed chooser and minigame screens
+	MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME,
+	MUSIC_TUNE_ZEN_GARDEN,
+	MUSIC_TUNE_PUZZLE_CEREBRAWL,
+	MUSIC_TUNE_MINIGAME_LOONBOON,
+	MUSIC_TUNE_CONVEYER,
+	MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC,
+	MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN,
 	NUM_MUSIC_TUNES
 };
 
@@ -78,13 +78,6 @@ enum MusicDrumsState : int32_t
 	MUSIC_DRUMS_FADING
 };
 
-class MusicFileData
-{
-public:
-	unsigned int*				mFileData;
-};
-extern MusicFileData gMusicFileData[MusicFile::NUM_MUSIC_FILES];
-
 class Music
 {
 public:
@@ -112,28 +105,25 @@ public:
 public:
 	Music();
 
+	static const int			MUSIC_LOADING_TASKS;
+
 	void						MusicInit();
 	void						MusicDispose() { ; }
 	void						MusicUpdate();
 	void						StopAllMusic();
-	/*inline*/ void				PlayMusic(MusicTune theMusicTune, int theOffset = -1, int theDrumsOffset = -1);
-	/*inline*/ Mix_Music*		GetMusicHandle(MusicFile theMusicFile);
+	void				PlayMusic(MusicTune theMusicTune, int theOffset = -1, int theDrumsOffset = -1);
 	void						StartGameMusic();
-	/*inline*/ void				LoadSong(MusicFile theMusicFile, const std::string& theFileName);
-	void						MusicResync();
+	void				LoadSong(MusicFile theMusicFile, std::string_view theFileName);
 	void						UpdateMusicBurst();
-	/*inline*/ void				StartBurst();
+	void				StartBurst();
 	void						GameMusicPause(bool thePause);
 	void						PlayFromOffset(MusicFile theMusicFile, int theOffset, double theVolume);
-	void						MusicResyncChannel(MusicFile theMusicFileToMatch, MusicFile theMusicFileToSync);
-	bool						TodLoadMusic(MusicFile theMusicFile, const std::string& theFileName);
+	bool						PvzpLoadMusic(MusicFile theMusicFile, std::string_view theFileName);
 	void						MusicTitleScreenInit();
-	/*inline*/ void				MakeSureMusicIsPlaying(MusicTune theMusicTune);
-	/*inline*/ void				FadeOut(int theFadeOutDuration);
+	void				MakeSureMusicIsPlaying(MusicTune theMusicTune);
+	void				FadeOut(int theFadeOutDuration);
 	void						SetupVolumeForTune(MusicTune theMusicTune, float theDrumsVolume, float theHihatsVolume);
-	unsigned long				GetMusicOrder(MusicFile theMusicFile);
-	void						MusicCreditScreenInit();
-	int							GetNumLoadingTasks();
+	int				GetMusicOrder(MusicFile theMusicFile);
 };
 
 #endif

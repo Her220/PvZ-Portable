@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -32,7 +32,7 @@ using namespace Sexy;
 
 GLImage::GLImage() : MemoryImage(gSexyAppBase)
 {
-	mGLInterface = gSexyAppBase->mGLInterface;
+	mGLInterface = gSexyAppBase->mGLInterface.get();
 	if (mGLInterface)
 		mGLInterface->AddGLImage(this);
 }
@@ -53,65 +53,29 @@ GLImage::~GLImage()
 
 void GLImage::Create(int theWidth, int theHeight)
 {
-	delete [] mBits;
-
-	mBits = nullptr;
-
-	BitsChanged();	
-}
-
-void GLImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const Color& theColor, int theDrawMode, const uint8_t* theCoverage, int theCoverX, int theCoverY, int theCoverWidth, int theCoverHeight)
-{
-	if (theSpanCount == 0) return;
-
-	int l = theSpans[0].mX, t = theSpans[0].mY;
-	int r = l + theSpans[0].mWidth, b = t;
-	for (int i = 1; i < theSpanCount; ++i)  //此循环结束后，Rect(l, t, r - l + 1, b - t + 1) 即为包含所有 Span 的最小矩形区域
-	{
-		l = std::min(theSpans[i].mX, l);
-		r = std::max(theSpans[i].mX + theSpans[i].mWidth - 1, r);
-		t = std::min(theSpans[i].mY, t);
-		b = std::max(theSpans[i].mY, b);
-	}
-	for (int i = 0; i < theSpanCount; ++i)  //此循环将所有 Span 的绝对坐标更改为在上述矩形区域内的相对坐标
-	{
-		theSpans[i].mX -= l;
-		theSpans[i].mY -= t;
-	}
-
-	MemoryImage aTempImage;
-	aTempImage.Create(r-l+1, b-t+1);  //创建一个与最小矩形区域相同大小的 MemoryImage
-	//theCoverX - l 和 theCoverY - t 分别将绝对坐标转化为 MemoryImage 上的相对坐标
-	aTempImage.FillScanLinesWithCoverage(theSpans, theSpanCount, theColor, theDrawMode, theCoverage, theCoverX - l, theCoverY - t, theCoverWidth, theCoverHeight);
-	Blt(&aTempImage, l, t, Rect(0, 0, r-l+1, b-t+1), Color::White, theDrawMode);
-	return;
-}
-
-bool GLImage::Check3D(GLImage *theImage)
-{
-	return true;
+	MemoryImage::Create(theWidth, theHeight);
 }
 
 bool GLImage::Check3D(Image *theImage)
 {
-	GLImage *anImage = dynamic_cast<GLImage*>(theImage);
-	return anImage != 0;
+	return dynamic_cast<GLImage*>(theImage) != nullptr;
 }
 
 void GLImage::PurgeBits()
 {
 	mPurgeBits = true;
 
+#ifdef PVZP_LOW_MEMORY
+	if (mBits == nullptr)
+	{
+		MemoryImage::PurgeBits();
+		return;
+	}
+#endif
 	CommitBits();
 	GetBits();
 
 	MemoryImage::PurgeBits();
-}
-
-bool GLImage::PolyFill3D(const Point theVertices[], int theNumVertices, const Rect *theClipRect, const Color &theColor, int theDrawMode, int tx, int ty)
-{
-	mGLInterface->FillPoly(theVertices,theNumVertices,theClipRect,theColor,theDrawMode,tx,ty);
-	return true;
 }
 
 void GLImage::FillRect(const Rect& theRect, const Color& theColor, int theDrawMode)
@@ -120,11 +84,6 @@ void GLImage::FillRect(const Rect& theRect, const Color& theColor, int theDrawMo
 }
 
 void GLImage::DrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode)
-{
-	mGLInterface->DrawLine(theStartX,theStartY,theEndX,theEndY,theColor,theDrawMode);
-}
-
-void GLImage::DrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode)
 {
 	mGLInterface->DrawLine(theStartX,theStartY,theEndX,theEndY,theColor,theDrawMode);
 }
@@ -167,9 +126,6 @@ void GLImage::BltRotated(Image* theImage, float theX, float theY, const Rect &th
 {
 	theImage->mDrawn = true;
 
-	//if (mNoLock)
-		//return;	
-
 	CommitBits();
 
 	mGLInterface->BltRotated(theImage,theX,theY,&theClipRect,theColor,theDrawMode,theRot,theRotCenterX,theRotCenterY,theSrcRect);
@@ -191,7 +147,7 @@ void GLImage::BltMatrix(Image* theImage, float x, float y, const SexyMatrix3 &th
 	mGLInterface->BltTransformed(theImage,&theClipRect,theColor,theDrawMode,theSrcRect,theMatrix,blend,x,y,true);
 }
 
-void GLImage::BltTrianglesTex(Image *theTexture, const TriVertex theVertices[][3], int theNumTriangles, const Rect& theClipRect, const Color &theColor, int theDrawMode, float tx, float ty, bool blend)
+void GLImage::BltTrianglesTex(Image *theTexture, const TriVertex theVertices[][3], int theNumTriangles, [[maybe_unused]] const Rect& theClipRect, const Color &theColor, int theDrawMode, float tx, float ty, bool blend)
 {
 	theTexture->mDrawn = true;
 

@@ -1,10 +1,7 @@
 /*
- * Portions of this file are based on the PopCap Games Framework
- * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
- * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
+ * SPDX-License-Identifier: LGPL-3.0-or-later
  *
  * This file is part of PvZ-Portable.
  *
@@ -22,17 +19,17 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
+
+#include <memory>
+#include <utility>
 
 #include "SexyAppBase.h"
 #include "graphics/GLInterface.h"
 #include "graphics/GLImage.h"
 #include "graphics/GLPlatform.h"
 #include "widget/WidgetManager.h"
-
-#ifndef SDL_HINT_APP_ID // SDL2 compatibility (already defined in SDL3.2+)
-#define SDL_HINT_APP_ID "SDL_APP_ID"
-#endif
+#include "misc/Log.h"
 
 using namespace Sexy;
 
@@ -40,72 +37,68 @@ void SexyAppBase::MakeWindow()
 {
 	if (mWindow)
 	{
-		SDL_SetWindowFullscreen((SDL_Window*)mWindow, (!mIsWindowed ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+		SDL_SetWindowFullscreen(mWindow.get(), !mIsWindowed);
 	}
 	else
 	{
 		// For Wayland's icon support on the game window
 		SDL_SetHint(SDL_HINT_APP_ID, "io.github.wszqkzqk.pvz-portable");
 
-#if (defined(__ANDROID__) && !defined(__TERMUX__)) || defined(__IPHONEOS__)
+#if (defined(__ANDROID__) && !defined(__TERMUX__)) || defined(SDL_PLATFORM_IOS)
 		SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
 
-		SDL_Init(SDL_INIT_VIDEO);
+		if (!SDL_Init(SDL_INIT_VIDEO))
+		{
+			Sexy::LogErrorLn("Failed to initialize SDL video: {}", SDL_GetError());
+			return;
+		}
 
-		Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE
-			| (!mIsWindowed ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+		SDL_WindowFlags winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE
+			| SDL_WINDOW_HIGH_PIXEL_DENSITY | (!mIsWindowed ? SDL_WINDOW_FULLSCREEN : 0);
 
 		// Try OpenGL ES 2.0 first (Linux, most Windows drivers, ANGLE, etc.)
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 
-		mWindow = (void*)SDL_CreateWindow(
-			mTitle.c_str(),
-			SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-			mWidth * IMG_DOWNSCALE, mHeight * IMG_DOWNSCALE, winFlags);
+		SDLWindowPtr window(SDL_CreateWindow(mTitle.c_str(), mWidth, mHeight, winFlags), &SDL_DestroyWindow);
+		SDLGLContextPtr context(nullptr, &SDL_GL_DestroyContext);
 
-		if (mWindow)
-			mContext = (void*)SDL_GL_CreateContext((SDL_Window*)mWindow);
+		if (window)
+			context.reset(SDL_GL_CreateContext(window.get()));
 
-#if defined(__ANDROID__) || defined(__IPHONEOS__)
+#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
 		// EGL/EAGL surface may be transiently unavailable on mobile
-		for (int retry = 0; !mContext && mWindow && retry < 20; retry++)
+		for (int retry = 0; !context && window && retry < 20; retry++)
 		{
 			SDL_Delay(100);
 			SDL_PumpEvents();
-			mContext = (void*)SDL_GL_CreateContext((SDL_Window*)mWindow);
+			context.reset(SDL_GL_CreateContext(window.get()));
 		}
-		if (!mContext)
+		if (!context)
 		{
-			if (mWindow) { SDL_DestroyWindow((SDL_Window*)mWindow); mWindow = nullptr; }
-			fprintf(stderr, "Failed to create OpenGL ES context.\n");
+			Sexy::LogErrorLn("Failed to create OpenGL ES context: {}", SDL_GetError());
 			return;
 		}
 #else
 		// Fallback: desktop GL 2.1 compatibility (macOS, old Windows drivers, etc.)
-		if (!mContext)
+		if (!context)
 		{
-			if (mWindow) { SDL_DestroyWindow((SDL_Window*)mWindow); mWindow = nullptr; }
+			window.reset();
 
 			SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
 			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
 			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
 
-			mWindow = (void*)SDL_CreateWindow(
-				mTitle.c_str(),
-				SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-				mWidth * IMG_DOWNSCALE, mHeight * IMG_DOWNSCALE, winFlags);
+			window.reset(SDL_CreateWindow(mTitle.c_str(), mWidth, mHeight, winFlags));
 
-			if (mWindow)
-				mContext = (void*)SDL_GL_CreateContext((SDL_Window*)mWindow);
+			if (window)
+				context.reset(SDL_GL_CreateContext(window.get()));
 
-			if (!mContext)
+			if (!context)
 			{
-				if (mWindow) { SDL_DestroyWindow((SDL_Window*)mWindow); mWindow = nullptr; }
-				fprintf(stderr, "Failed to create any OpenGL context. "
-					"Please check your graphics drivers.\n");
+				Sexy::LogErrorLn("Failed to create any OpenGL context: {}", SDL_GetError());
 				return;
 			}
 
@@ -114,21 +107,23 @@ void SexyAppBase::MakeWindow()
 #endif
 
 		SDL_GL_SetSwapInterval(1);
+
+		mWindow = std::move(window);
+		mContext = std::move(context);
 	}
 
 	if (mGLInterface == nullptr)
 	{
-		mGLInterface = new GLInterface(this);
+		mGLInterface = std::make_unique<GLInterface>(this);
 		if (!InitGLInterface())
 		{
-			delete mGLInterface;
 			mGLInterface = nullptr;
 			return;
 		}
 	}
 
 	bool isActive = mActive;
-	mActive = !!(SDL_GetWindowFlags((SDL_Window*)mWindow) & SDL_WINDOW_INPUT_FOCUS);
+	mActive = !!(SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_INPUT_FOCUS);
 
 	mPhysMinimized = false;
 	if (mMinimized)
@@ -140,7 +135,7 @@ void SexyAppBase::MakeWindow()
 		isActive = mActive; // set this here so we don't call RehupFocus again.
 		RehupFocus();
 	}
-	
+
 	if (isActive != mActive)
 		RehupFocus();
 

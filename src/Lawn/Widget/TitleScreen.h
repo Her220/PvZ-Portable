@@ -19,8 +19,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __TITLESCREEN_H__
-#define __TITLESCREEN_H__
+#ifndef PVZP_LAWN_WIDGET_TITLESCREEN_H
+#define PVZP_LAWN_WIDGET_TITLESCREEN_H
+
+#include <atomic>
+#include <memory>
 
 #include "widget/Widget.h"
 #include "widget/ButtonListener.h"
@@ -37,7 +40,7 @@ enum TitleState
 
 namespace Sexy
 {
-	class HyperlinkWidget;
+class HyperlinkWidget;
 }
 
 class LawnApp;
@@ -52,7 +55,7 @@ public:
 	};
 
 public:
-	HyperlinkWidget*		mStartButton;
+	std::unique_ptr<HyperlinkWidget>		mStartButton;
 	float					mCurBarWidth;
 	float					mTotalBarWidth;
 	float					mBarVel;
@@ -70,7 +73,7 @@ public:
 	int						mTitleStateCounter;
 	int						mTitleStateDuration;
 	bool					mDisplayPartnerLogo;
-	bool					mLoaderScreenIsLoaded;
+	std::atomic<bool>		mLoaderScreenIsLoaded;
 	LawnApp*				mApp;
 
 public:

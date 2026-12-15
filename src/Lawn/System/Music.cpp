@@ -24,26 +24,31 @@
 #include "PlayerInfo.h"
 #include "../../LawnApp.h"
 #include "paklib/PakInterface.h"
-#include "../../Sexy.TodLib/TodDebug.h"
-#include "../../Sexy.TodLib/TodCommon.h"
-#include "sound/SDLMusicInterface.h"
+#include "../../PvzpLib/PvzpDebug.h"
+#include "../../PvzpLib/PvzpLog.h"
+#include "../../PvzpLib/PvzpCommon.h"
+#include "sound/MusicInterface.h"
+
+#include <vector>
 
 using namespace Sexy;
 
 Music::Music()
 {
 	mApp = (LawnApp*)gSexyAppBase;
-	mMusicInterface = gSexyAppBase->mMusicInterface;
+	mMusicInterface = gSexyAppBase->mMusicInterface.get();
 	mCurMusicTune = MusicTune::MUSIC_TUNE_NONE;
 	mCurMusicFileMain = MusicFile::MUSIC_FILE_NONE;
 	mCurMusicFileDrums = MusicFile::MUSIC_FILE_NONE;
 	mCurMusicFileHihats = MusicFile::MUSIC_FILE_NONE;
 	mBurstOverride = -1;
 	mMusicDrumsState = MusicDrumsState::MUSIC_DRUMS_OFF;
+	mDrumsStateCounter = 0;
 	mQueuedDrumTrackPackedOrder = -1;
 	mBaseBPM = 155;
 	mBaseModSpeed = 3;
 	mMusicBurstState = MusicBurstState::MUSIC_BURST_OFF;
+	mBurstStateCounter = 0;
 	mPauseOffset = 0;
 	mPauseOffsetDrums = 0;
 	mPaused = false;
@@ -52,46 +57,47 @@ Music::Music()
 	mFadeOutDuration = 0;
 }
 
-MusicFileData gMusicFileData[MusicFile::NUM_MUSIC_FILES];
+static constexpr std::string_view MAIN_MUSIC_FILE = "sounds/mainmusic.mo3";
+static constexpr std::string_view CREDITS_MUSIC_FILE = "sounds/ZombiesOnYourLawn.ogg";
+static constexpr int MUSIC_LOADING_TASK_WEIGHT = 3500;
 
-bool Music::TodLoadMusic(MusicFile theMusicFile, const std::string& theFileName)
+struct MusicLoadEntry
 {
-	Mix_Music* aHMusic = 0;
-	SDLMusicInterface* anSDL = (SDLMusicInterface*)mApp->mMusicInterface;
+	MusicFile					mMusicFile;
+	std::string_view			mFileName;
+};
+
+static constexpr MusicLoadEntry MUSIC_LOADING_FILES[] = {
+	{MusicFile::MUSIC_FILE_DRUMS, MAIN_MUSIC_FILE},
+	{MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN, CREDITS_MUSIC_FILE}
+};
+
+const int Music::MUSIC_LOADING_TASKS = MUSIC_LOADING_TASK_WEIGHT * static_cast<int>(sizeof(MUSIC_LOADING_FILES) / sizeof(MUSIC_LOADING_FILES[0]));
+
+bool Music::PvzpLoadMusic(MusicFile theMusicFile, std::string_view theFileName)
+{
+	if (mMusicInterface->IsLoaded(theMusicFile))
+		return true;
+
+	std::string aFileName(theFileName);
 	std::string anExt;
-
-	size_t aDot = theFileName.rfind('.');
+	const size_t aDot = aFileName.rfind('.');
 	if (aDot != std::string::npos)
-		anExt = StringToLower(theFileName.substr(aDot + 1));
+		anExt = StringToLower(aFileName.substr(aDot + 1));
 
-	PFILE* pFile = p_fopen(theFileName.c_str(), "rb");
-	if (pFile == nullptr)
+	auto aFile = OpenPakFile(aFileName.c_str(), "rb");
+	if (!aFile)
 		return false;
 
-	p_fseek(pFile, 0, SEEK_END);
-	int aSize = p_ftell(pFile);
-	p_fseek(pFile, 0, SEEK_SET);
-	void* aData = operator new[](aSize);
-	p_fread(aData, sizeof(char), aSize, pFile);
-	p_fclose(pFile);
-
-	aHMusic = Mix_LoadMUS_RW(SDL_RWFromMem(aData, aSize), 1);
-	if (theMusicFile == MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN)
-	{
-		gMusicFileData[theMusicFile].mFileData = (unsigned int*)aData;
-	}
-	else
-	{
-		delete[] (char *)aData;
-	}
-
-	if (aHMusic == 0)
+	p_fseek(aFile.get(), 0, SEEK_END);
+	const size_t aSize = p_ftell(aFile.get());
+	p_fseek(aFile.get(), 0, SEEK_SET);
+	std::vector<uint8_t> aData(aSize);
+	const size_t aReadSize = p_fread(aData.data(), 1, static_cast<int>(aSize), aFile.get());
+	if (aReadSize != aSize)
 		return false;
 
-	SDLMusicInfo aMusicInfo;
-	aMusicInfo.mHMusic = aHMusic;
-	anSDL->mMusicMap.insert(SDLMusicMap::value_type(theMusicFile, aMusicInfo));
-	return true;
+	return mMusicInterface->LoadMusicFromMemory(theMusicFile, aData.data(), aData.size(), anExt);
 }
 
 void Music::SetupVolumeForTune(MusicTune theMusicTune, float theDrumsVolume, float theHihatsVolume)
@@ -127,7 +133,6 @@ void Music::SetupVolumeForTune(MusicTune theMusicTune, float theDrumsVolume, flo
 		break;
 	}
 
-	Mix_Music* aHMusic = GetMusicHandle(MusicFile::MUSIC_FILE_MAIN_MUSIC);
 	for (int aTrack = 0; aTrack < TRACK_COUNT; aTrack++)
 	{
 		float aVolume;
@@ -137,7 +142,7 @@ void Music::SetupVolumeForTune(MusicTune theMusicTune, float theDrumsVolume, flo
 		{
 			bool isDrums = (aTrack >= aDrumsStart && aTrack <= aDrumsEnd);
 			bool isHihats = (aTrack >= aHihatsStart1 && aTrack <= aHihatsEnd1) ||
-			                (aTrack >= aHihatsStart2 && aTrack <= aHihatsEnd2);
+							(aTrack >= aHihatsStart2 && aTrack <= aHihatsEnd2);
 			if (isDrums && isHihats)
 				aVolume = std::max(theDrumsVolume, theHihatsVolume);
 			else if (isDrums)
@@ -147,53 +152,37 @@ void Music::SetupVolumeForTune(MusicTune theMusicTune, float theDrumsVolume, flo
 			else
 				aVolume = 0.0f;
 		}
-		Mix_ModMusicStreamSetChannelVolume(aHMusic, aTrack, (int)(aVolume * 128));
+		mMusicInterface->SetChannelVolume(MusicFile::MUSIC_FILE_MAIN_MUSIC, aTrack, aVolume);
 	}
 }
 
-void Music::LoadSong(MusicFile theMusicFile, const std::string& theFileName)
+void Music::LoadSong(MusicFile theMusicFile, std::string_view theFileName)
 {
-	TodHesitationTrace("preloadsong");
-	if (!TodLoadMusic(theMusicFile, theFileName))
+	if (!PvzpLoadMusic(theMusicFile, theFileName))
 	{
-		TodTrace("music failed to load\n");
+		PvzpLogLn("music failed to load");
 		mMusicDisabled = true;
-	}
-	else
-	{
-		TodHesitationTrace("song '%s'", theFileName.c_str());
 	}
 }
 
 void Music::MusicTitleScreenInit()
 {
-	LoadSong(MusicFile::MUSIC_FILE_MAIN_MUSIC, "sounds/mainmusic.mo3");
+	LoadSong(MusicFile::MUSIC_FILE_MAIN_MUSIC, MAIN_MUSIC_FILE);
 	MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME);
 }
 
 void Music::MusicInit()
 {
-#ifdef PVZ_DEBUG
-	int aNumLoadingTasks = mApp->mCompletedLoadingThreadTasks + GetNumLoadingTasks();
+#ifdef PVZP_LOW_MEMORY
+	// Night drums and the credits song load on demand.
+	mApp->mCompletedLoadingThreadTasks += MUSIC_LOADING_TASKS;
+#else
+	for (const auto& aMusic : MUSIC_LOADING_FILES)
+	{
+		LoadSong(aMusic.mMusicFile, aMusic.mFileName);
+		mApp->mCompletedLoadingThreadTasks += MUSIC_LOADING_TASK_WEIGHT;
+	}
 #endif
-
-	LoadSong(MusicFile::MUSIC_FILE_DRUMS, "sounds/mainmusic.mo3");
-	mApp->mCompletedLoadingThreadTasks += 3500;
-
-	LoadSong(MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN, "sounds/ZombiesOnYourLawn.ogg");
-	mApp->mCompletedLoadingThreadTasks += 3500;
-
-#ifdef PVZ_DEBUG
-	if (mApp->mCompletedLoadingThreadTasks != aNumLoadingTasks)
-		TodTrace("Didn't calculate loading task count correctly!!!!");
-#endif
-}
-
-void Music::MusicCreditScreenInit()
-{
-	SDLMusicInterface* anSDL = (SDLMusicInterface*)mApp->mMusicInterface;
-	if (anSDL->mMusicMap.find((int)MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN) == anSDL->mMusicMap.end())
-		LoadSong(MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN, "sounds/ZombiesOnYourLawn.ogg");
 }
 
 void Music::StopAllMusic()
@@ -204,6 +193,12 @@ void Music::StopAllMusic()
 			mMusicInterface->StopMusic(mCurMusicFileMain);
 		if (mCurMusicFileDrums != MusicFile::MUSIC_FILE_NONE)
 			mMusicInterface->StopMusic(mCurMusicFileDrums);
+#ifdef PVZP_LOW_MEMORY
+		if (mCurMusicFileDrums != MusicFile::MUSIC_FILE_NONE)
+			mMusicInterface->UnloadMusic(mCurMusicFileDrums);
+		if (mCurMusicFileMain == MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN)
+			mMusicInterface->UnloadMusic(mCurMusicFileMain);
+#endif
 	}
 
 	mCurMusicTune = MusicTune::MUSIC_TUNE_NONE;
@@ -219,35 +214,17 @@ void Music::StopAllMusic()
 	mFadeOutCounter = 0;
 }
 
-Mix_Music* Music::GetMusicHandle(MusicFile theMusicFile)
-{
-	SDLMusicInterface* anSDL = (SDLMusicInterface*)mApp->mMusicInterface;
-	auto anItr = anSDL->mMusicMap.find((int)theMusicFile);
-	TOD_ASSERT(anItr != anSDL->mMusicMap.end());
-	return anItr->second.mHMusic;
-}
-
 void Music::PlayFromOffset(MusicFile theMusicFile, int theOffset, double theVolume)
 {
-	SDLMusicInterface* anSDL = (SDLMusicInterface*)mApp->mMusicInterface;
-	auto anItr = anSDL->mMusicMap.find((int)theMusicFile);
-	TOD_ASSERT(anItr != anSDL->mMusicMap.end());
-	SDLMusicInfo* aMusicInfo = &anItr->second;
-
 	if (mCurMusicTune == MusicTune::MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN)
 	{
-		bool aNoLoop = theMusicFile == MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN;
+		const bool aNoLoop = theMusicFile == MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN;
 		mMusicInterface->PlayMusic(theMusicFile, theOffset, aNoLoop);
 	}
 	else
 	{
-		Mix_HaltMusicStream(aMusicInfo->mHMusic);
-		aMusicInfo->mStopOnFade = false;
-		aMusicInfo->mVolume = aMusicInfo->mVolumeCap * theVolume;
-		aMusicInfo->mVolumeAdd = 0.0;
-		Mix_PlayMusicStream(aMusicInfo->mHMusic, -1);
-		Mix_ModMusicStreamJumpToOrder(aMusicInfo->mHMusic, theOffset);
-		Mix_VolumeMusicStream(aMusicInfo->mHMusic, (int)(aMusicInfo->mVolume*128));
+		mMusicInterface->PlayMusic(theMusicFile, theOffset, false);
+		mMusicInterface->SetSongVolume(theMusicFile, theVolume);
 		SetupVolumeForTune(mCurMusicTune, 0, 0);
 	}
 }
@@ -257,11 +234,22 @@ void Music::PlayMusic(MusicTune theMusicTune, int theOffset, int theDrumsOffset)
 	if (mMusicDisabled)
 		return;
 
+#ifdef PVZP_LOW_MEMORY
+	if (theMusicTune == MusicTune::MUSIC_TUNE_NIGHT_MOONGRAINS)
+		LoadSong(MusicFile::MUSIC_FILE_DRUMS, MAIN_MUSIC_FILE);
+	else if (theMusicTune == MusicTune::MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN)
+		LoadSong(MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN, CREDITS_MUSIC_FILE);
+	if (mMusicDisabled)
+	{
+		StopAllMusic();
+		return;
+	}
+#endif
+
 	mCurMusicTune = theMusicTune;
 	mCurMusicFileMain = MusicFile::MUSIC_FILE_NONE;
 	mCurMusicFileDrums = MusicFile::MUSIC_FILE_NONE;
 	mCurMusicFileHihats = MusicFile::MUSIC_FILE_NONE;
-	bool aRestartingSong = theOffset != -1;
 
 	switch (theMusicTune)
 	{
@@ -362,67 +350,28 @@ void Music::PlayMusic(MusicTune theMusicTune, int theOffset, int theDrumsOffset)
 		break;
 
 	default:
-		TOD_ASSERT(false);
+		PVZP_ASSERT(false);
 		break;
 	}
-
-	if (aRestartingSong)
-	{
-		// TODO: Restore BPM/speed for restarting songs when tempo API is implemented
-	}
-	else
-	{
-		// TODO: Read base BPM/speed from newly started song when tempo API is implemented
-	}
 }
 
-unsigned long Music::GetMusicOrder(MusicFile theMusicFile)
+int Music::GetMusicOrder(MusicFile theMusicFile)
 {
-	TOD_ASSERT(theMusicFile != MusicFile::MUSIC_FILE_NONE);
-	return ((SDLMusicInterface*)mApp->mMusicInterface)->GetMusicOrder((int)theMusicFile);
-}
-
-void Music::MusicResyncChannel(MusicFile theMusicFileToMatch, MusicFile theMusicFileToSync)
-{
-	unsigned int aPosToMatch = GetMusicOrder(theMusicFileToMatch);
-	unsigned int aPosToSync = GetMusicOrder(theMusicFileToSync);
-	int aDiff = (aPosToSync >> 16) - (aPosToMatch >> 16);
-	if (abs(aDiff) <= 128)
-	{
-		int aBPM = mBaseBPM;
-		if (aDiff > 2)
-			aBPM -= 2;
-		else if (aDiff > 0)
-			aBPM -= 1;
-		else if (aDiff < -2)
-			aBPM += 2;
-		else if (aDiff < 0)
-			aBPM -= 1;
-
-		// TODO: Apply BPM adjustment when tempo API is implemented
-	}
-}
-
-void Music::MusicResync()
-{
-	if (mCurMusicFileMain != MusicFile::MUSIC_FILE_NONE)
-	{
-		if (mCurMusicFileDrums != MusicFile::MUSIC_FILE_NONE)
-			MusicResyncChannel(mCurMusicFileMain, mCurMusicFileDrums);
-	}
+	PVZP_ASSERT(theMusicFile != MusicFile::MUSIC_FILE_NONE);
+	return mMusicInterface->GetMusicOrder(theMusicFile);
 }
 
 void Music::StartBurst()
-{ 
+{
 	if (mMusicBurstState == MusicBurstState::MUSIC_BURST_OFF)
-	{ 
+	{
 		mMusicBurstState = MusicBurstState::MUSIC_BURST_STARTING;
 		mBurstStateCounter = 400;
 	}
 }
 
 void Music::FadeOut(int theFadeOutDuration)
-{ 
+{
 	if (mCurMusicTune != MusicTune::MUSIC_TUNE_NONE)
 	{
 		mFadeOutCounter = theFadeOutDuration;
@@ -464,7 +413,7 @@ void Music::UpdateMusicBurst()
 		case MusicBurstState::MUSIC_BURST_STARTING:
 			if (aBurstScheme == 1)
 			{
-				aFadeTrackVolume = TodAnimateCurveFloat(400, 0, mBurstStateCounter, 0.0f, 1.0f, TodCurves::CURVE_LINEAR);
+				aFadeTrackVolume = PvzpAnimateCurveFloat(400, 0, mBurstStateCounter, 0.0f, 1.0f, PvzpCurves::CURVE_LINEAR);
 				if (mBurstStateCounter == 100)
 				{
 					mMusicDrumsState = MusicDrumsState::MUSIC_DRUMS_ON_QUEUED;
@@ -488,7 +437,7 @@ void Music::UpdateMusicBurst()
 					mBurstStateCounter = 400;
 				else
 				{
-					aMainTrackVolume = TodAnimateCurveFloat(400, 0, mBurstStateCounter, 1.0f, 0.0f, TodCurves::CURVE_LINEAR);
+					aMainTrackVolume = PvzpAnimateCurveFloat(400, 0, mBurstStateCounter, 1.0f, 0.0f, PvzpCurves::CURVE_LINEAR);
 					if (mBurstStateCounter == 0)
 					{
 						mMusicBurstState = MusicBurstState::MUSIC_BURST_ON;
@@ -521,9 +470,9 @@ void Music::UpdateMusicBurst()
 			break;
 		case MusicBurstState::MUSIC_BURST_FINISHING:
 			if (aBurstScheme == 1)
-				aFadeTrackVolume = TodAnimateCurveFloat(800, 0, mBurstStateCounter, 1.0f, 0.0f, TodCurves::CURVE_LINEAR);
+				aFadeTrackVolume = PvzpAnimateCurveFloat(800, 0, mBurstStateCounter, 1.0f, 0.0f, PvzpCurves::CURVE_LINEAR);
 			else
-				aMainTrackVolume = TodAnimateCurveFloat(400, 0, mBurstStateCounter, 0.0f, 1.0f, TodCurves::CURVE_LINEAR);
+				aMainTrackVolume = PvzpAnimateCurveFloat(400, 0, mBurstStateCounter, 0.0f, 1.0f, PvzpCurves::CURVE_LINEAR);
 			if (mBurstStateCounter == 0 && mMusicDrumsState == MusicDrumsState::MUSIC_DRUMS_OFF)
 				mMusicBurstState = MusicBurstState::MUSIC_BURST_OFF;
 			break;
@@ -566,9 +515,9 @@ void Music::UpdateMusicBurst()
 			break;
 		case MusicDrumsState::MUSIC_DRUMS_FADING:
 			if (aBurstScheme == 2)
-				aDrumsVolume = TodAnimateCurveFloat(800, 0, mDrumsStateCounter, 1.0f, 0.0f, TodCurves::CURVE_LINEAR);
+				aDrumsVolume = PvzpAnimateCurveFloat(800, 0, mDrumsStateCounter, 1.0f, 0.0f, PvzpCurves::CURVE_LINEAR);
 			else
-				aDrumsVolume = TodAnimateCurveFloat(50, 0, mDrumsStateCounter, 1.0f, 0.0f, TodCurves::CURVE_LINEAR);
+				aDrumsVolume = PvzpAnimateCurveFloat(50, 0, mDrumsStateCounter, 1.0f, 0.0f, PvzpCurves::CURVE_LINEAR);
 			if (mDrumsStateCounter == 0)
 				mMusicDrumsState = MusicDrumsState::MUSIC_DRUMS_OFF;
 			break;
@@ -585,7 +534,7 @@ void Music::UpdateMusicBurst()
 		mMusicInterface->SetSongVolume(mCurMusicFileMain, aMainTrackVolume);
 		mMusicInterface->SetSongVolume(mCurMusicFileDrums, aDrumsVolume);
 		if (aDrumsJumpOrder != -1)
-			Mix_ModMusicStreamJumpToOrder(GetMusicHandle(mCurMusicFileDrums), aDrumsJumpOrder);
+			mMusicInterface->JumpToOrder(mCurMusicFileDrums, aDrumsJumpOrder);
 	}
 }
 
@@ -598,7 +547,7 @@ void Music::MusicUpdate()
 			StopAllMusic();
 		else
 		{
-			float aFadeLevel = TodAnimateCurveFloat(mFadeOutDuration, 0, mFadeOutCounter, 1.0f, 0.0f, TodCurves::CURVE_LINEAR);
+			float aFadeLevel = PvzpAnimateCurveFloat(mFadeOutDuration, 0, mFadeOutCounter, 1.0f, 0.0f, PvzpCurves::CURVE_LINEAR);
 			mMusicInterface->SetSongVolume(mCurMusicFileMain, aFadeLevel);
 		}
 	}
@@ -606,7 +555,6 @@ void Music::MusicUpdate()
 	if (mApp->mBoard == nullptr || !mApp->mBoard->mPaused)
 	{
 		UpdateMusicBurst();
-		MusicResync();
 	}
 }
 
@@ -621,7 +569,7 @@ void Music::MakeSureMusicIsPlaying(MusicTune theMusicTune)
 
 void Music::StartGameMusic()
 {
-	TOD_ASSERT(mApp->mBoard);
+	PVZP_ASSERT(mApp->mBoard);
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
 		MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_ZEN_GARDEN);
@@ -681,10 +629,9 @@ void Music::GameMusicPause(bool thePause)
 	{
 		if (mCurMusicTune != MusicTune::MUSIC_TUNE_NONE)
 		{
-			Mix_Music* aHandle = (mCurMusicFileMain != MusicFile::MUSIC_FILE_NONE) ?
-								  GetMusicHandle(mCurMusicFileMain) : nullptr;
-			if (mCurMusicTune == MusicTune::MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN ||
-				(aHandle && Mix_PlayingMusicStream(aHandle)))
+			const bool aIsPlaying = mCurMusicFileMain != MusicFile::MUSIC_FILE_NONE &&
+				mMusicInterface->IsPlaying(mCurMusicFileMain);
+			if (mCurMusicTune == MusicTune::MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN || aIsPlaying)
 			{
 				if (mCurMusicFileMain != MusicFile::MUSIC_FILE_NONE)
 					mMusicInterface->ResumeMusic(mCurMusicFileMain);
@@ -698,9 +645,4 @@ void Music::GameMusicPause(bool thePause)
 		}
 		mPaused = false;
 	}
-}
-
-int Music::GetNumLoadingTasks()
-{
-	return 3500 * 1;
 }

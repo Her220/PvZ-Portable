@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __DIALOGBUTTON_H__
-#define __DIALOGBUTTON_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_WIDGET_DIALOGBUTTON_H
+#define PVZP_SEXYAPPFRAMEWORK_WIDGET_DIALOGBUTTON_H
 
 #include "ButtonWidget.h"
 
@@ -32,7 +32,7 @@ namespace Sexy
 
 class DialogButton : public ButtonWidget
 {
-public:	
+public:
 	Image*					mComponentImage;
 	int						mTranslateX, mTranslateY;
 	int						mTextOffsetX, mTextOffsetY;
@@ -45,4 +45,4 @@ public:
 
 }
 
-#endif //__DIALOGBUTTON_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_WIDGET_DIALOGBUTTON_H

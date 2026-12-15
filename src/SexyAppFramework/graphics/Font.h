@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __FONT_H__
-#define __FONT_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_GRAPHICS_FONT_H
+#define PVZP_SEXYAPPFRAMEWORK_GRAPHICS_FONT_H
 
 #include "Common.h"
 #include "misc/Rect.h"
@@ -53,15 +53,15 @@ public:
 	virtual int				GetHeight();
 	virtual int				GetLineSpacingOffset();
 	virtual int				GetLineSpacing();
-	virtual int				StringWidth(const std::string& theString) = 0;
+	virtual int				StringWidth(std::string_view theString) = 0;
 	virtual int				CharWidth(char32_t theChar) = 0;
 	virtual int				CharWidthKern(char32_t theChar, char32_t thePrevChar) = 0;
 
-	virtual void			DrawString(Graphics* g, int theX, int theY, const std::string& theString, const Color& theColor, const Rect& theClipRect) = 0;
+	virtual void			DrawString(Graphics* g, int theX, int theY, std::string_view theString, const Color& theColor, const Rect& theClipRect) = 0;
 
 	virtual _Font*			Duplicate() = 0;
 };
 
 }
 
-#endif //__FONT_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_GRAPHICS_FONT_H

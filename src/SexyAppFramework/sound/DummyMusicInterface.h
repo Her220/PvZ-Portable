@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -21,6 +21,9 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
+
+#ifndef PVZP_SEXYAPPFRAMEWORK_SOUND_DUMMYMUSICINTERFACE_H
+#define PVZP_SEXYAPPFRAMEWORK_SOUND_DUMMYMUSICINTERFACE_H
 
 #include "MusicInterface.h"
 #include "SexyAppBase.h"
@@ -49,8 +52,10 @@ public:
 	void 					SetSongVolume(int, double) override{}
 	void 					SetSongMaxVolume(int, double) override{}
 	bool					IsPlaying(int) override{return false;};
-	
+
 	void					SetVolume(double) override{}
 	void					SetMusicAmplify(int, double) override{}
 	void					Update() override{}
 };
+
+#endif

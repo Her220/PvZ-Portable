@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,13 +22,13 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __LISTLISTENER_H__
-#define __LISTLISTENER_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_WIDGET_LISTLISTENER_H
+#define PVZP_SEXYAPPFRAMEWORK_WIDGET_LISTLISTENER_H
 
-namespace Sexy 
+namespace Sexy
 {
 
-class ListListener 
+class ListListener
 {
 public:
 	virtual void ListClicked(int theId, int theIdx, int theClickCount) = 0;
@@ -38,4 +38,4 @@ public:
 
 }
 
-#endif //__LISTLISTENER_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_WIDGET_LISTLISTENER_H

@@ -19,10 +19,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __CONTINUEDIALOG_H__
-#define __CONTINUEDIALOG_H__
+#ifndef PVZP_LAWN_WIDGET_CONTINUEDIALOG_H
+#define PVZP_LAWN_WIDGET_CONTINUEDIALOG_H
 
 #include "LawnDialog.h"
+#include <memory>
 
 class ContinueDialog : public LawnDialog
 {
@@ -34,8 +35,8 @@ public:
 	};
 
 public:
-	DialogButton*		mContinueButton;
-	DialogButton*		mNewGameButton;
+	std::unique_ptr<DialogButton>	mContinueButton;
+	std::unique_ptr<DialogButton>	mNewGameButton;
 
 public:
 	ContinueDialog(LawnApp* theApp);
@@ -45,6 +46,7 @@ public:
 	void				Resize(int theX, int theY, int theWidth, int theHeight) override;
 	void				AddedToManager(WidgetManager* theWidgetManager) override;
 	void				RemovedFromManager(WidgetManager* theWidgetManager) override;
+	void				KeyDown(KeyCode theKey) override;
 	void				ButtonDepress(int theId) override;
 	void				RestartLoopingSounds();
 };

@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __GLINTERFACE_H__
-#define __GLINTERFACE_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_GRAPHICS_GLINTERFACE_H
+#define PVZP_SEXYAPPFRAMEWORK_GRAPHICS_GLINTERFACE_H
 
 #include <mutex>
 #include <set>
@@ -34,6 +34,7 @@
 #include "misc/Rect.h"
 #include "misc/Ratio.h"
 #include "misc/SexyMatrix.h"
+#include <memory>
 
 namespace Sexy
 {
@@ -45,7 +46,7 @@ class TriVertex;
 
 typedef std::set<GLImage*> GLImageSet;
 
-enum RenderImageFlags 
+enum RenderImageFlags
 {
 	RenderImageFlag_MinimizeNumSubdivisions	=			0x0001,		// subdivide image into fewest possible textures (may use more memory)
 	RenderImageFlag_Use64By64Subdivisions	=			0x0002,		// good to use with image strips so the entire texture isn't pulled in when drawing just a piece
@@ -149,7 +150,7 @@ public:
 	typedef std::vector<TextureDataPiece> TextureVector;
 
 	TextureVector mTextures;
-	
+
 	int mWidth,mHeight;
 	int mTexVecWidth, mTexVecHeight;
 	int mTexPieceWidth, mTexPieceHeight;
@@ -157,7 +158,7 @@ public:
 	int mTexMemSize;
 	float mMaxTotalU, mMaxTotalV;
 	PixelFormat mPixelFormat;
-	int mImageFlags;
+	uint32_t mImageFlags;
 
 	TextureData();
 	~TextureData();
@@ -171,8 +172,8 @@ public:
 	GLuint& GetTextureF(float x, float y, float &width, float &height, float &u1, float &v1, float &u2, float &v2, float *uvBounds);
 
 	void Blt(float theX, float theY, const Rect& theSrcRect, const Color& theColor);
-	void BltTransformed(const SexyMatrix3 &theTrans, const Rect& theSrcRect, const Color& theColor, const Rect *theClipRect = nullptr, float theX = 0, float theY = 0, bool center = false);	
-	void BltTriangles(const TriVertex theVertices[][3], int theNumTriangles, unsigned int theColor, float tx = 0, float ty = 0, bool clampUv = true);
+	void BltTransformed(const SexyMatrix3 &theTrans, const Rect& theSrcRect, const Color& theColor, const Rect *theClipRect = nullptr, float theX = 0, float theY = 0, bool center = false);
+	void BltTriangles(const TriVertex theVertices[][3], int theNumTriangles, unsigned int theColor, float tx = 0, float ty = 0, bool clampUv = true, const uint8_t* theDrawModes = nullptr);
 };
 
 class GLInterface : public NativeDisplay
@@ -187,10 +188,8 @@ public:
 	int						mDisplayHeight;
 
 	Rect					mPresentationRect;
-	int						mRefreshRate;
-	int						mMillisecondsPerFrame;
 
-	GLImage*				mScreenImage;
+	std::unique_ptr<GLImage>	mScreenImage;
 
 	int						mNextCursorX;
 	int						mNextCursorY;
@@ -221,7 +220,7 @@ public:
 	// (se usa para estirar solo el patio). ResetProjection vuelve a 0..mWidth.
 	void					SetProjectionX(float theLeft, float theRight);
 	void					ResetProjection();
-	int						Init(bool IsWindowed);
+	bool					Init();
 	bool					Redraw(Rect* theClipRect = nullptr);
 	void					SetVideoOnlyDraw(bool videoOnly);
 
@@ -247,10 +246,10 @@ public:
 	void					DrawTriangle(const TriVertex &p1, const TriVertex &p2, const TriVertex &p3, const Color &theColor, int theDrawMode);
 	void					DrawTriangleTex(const TriVertex &p1, const TriVertex &p2, const TriVertex &p3, const Color &theColor, int theDrawMode, Image *theTexture, bool blend = true);
 	void					DrawTrianglesTex(const TriVertex theVertices[][3], int theNumTriangles, const Color &theColor, int theDrawMode, Image *theTexture, float tx = 0, float ty = 0, bool blend = true);
+	void					DrawTrianglesTexMixed(const TriVertex theVertices[][3], int theNumTriangles, const Color &theColor, Image *theTexture, const uint8_t* theDrawModes, float tx = 0, float ty = 0, bool blend = true);
 	void					DrawTrianglesTexStrip(const TriVertex theVertices[], int theNumTriangles, const Color &theColor, int theDrawMode, Image *theTexture, float tx = 0, float ty = 0, bool blend = true);
-	void					FillPoly(const Point theVertices[], int theNumVertices, const Rect *theClipRect, const Color &theColor, int theDrawMode, int tx, int ty);
 };
 
 }
 
-#endif // __GLINTERFACE_H__
+#endif // PVZP_SEXYAPPFRAMEWORK_GRAPHICS_GLINTERFACE_H

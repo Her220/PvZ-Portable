@@ -19,30 +19,29 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __DATASYNC_H__
-#define __DATASYNC_H__
+#ifndef PVZP_LAWN_SYSTEM_DATASYNC_H
+#define PVZP_LAWN_SYSTEM_DATASYNC_H
 
+#include <memory>
 #include <type_traits>
 #include "../../SexyAppFramework/Common.h"
 
 class DataReader
 {
 protected:
-	FILE*					mFile;
-	char*					mData;
-	uint32_t				mDataLen;
-	uint32_t				mDataPos;
-	bool					mOwnData;
+	const uint8_t*			mData = nullptr;
+	uint32_t				mDataLen = 0;
+	uint32_t				mDataPos = 0;
+	std::unique_ptr<uint8_t[]>	mOwnedData;
 
 public:
-	DataReader();
-	virtual ~DataReader();
+	DataReader() = default;
+	DataReader(const DataReader& theDataReader) = delete;
+	DataReader& operator=(const DataReader& theDataReader) = delete;
+	~DataReader() = default;
 
-	bool					OpenFile(const std::string& theFileName);
 	void					OpenMemory(const void* theData, uint32_t theDataLen, bool takeOwnership);
-	void					Close();
 	void					ReadBytes(void* theMem, uint32_t theNumBytes);
-	void					Rewind(uint32_t theNumBytes);
 	uint64_t				ReadUInt64();
 	uint32_t				ReadUInt32();
 	uint16_t				ReadUInt16();
@@ -59,22 +58,15 @@ class DataReaderException : public std::exception
 class DataWriter
 {
 protected:
-	FILE*					mFile;
-	char*					mData;
-	uint32_t				mDataLen;
-	uint32_t				mCapacity;
-
-protected:
-	void					EnsureCapacity(uint32_t theNumBytes);
+	std::vector<uint8_t>		mData;
 
 public:
-	DataWriter();
-	virtual ~DataWriter();
+	DataWriter() = default;
+	DataWriter(const DataWriter& theDataWriter) = delete;
+	DataWriter& operator=(const DataWriter& theDataWriter) = delete;
+	~DataWriter() = default;
 
-	bool					OpenFile(const std::string& theFileName);
 	void					OpenMemory(uint32_t theReserveAmount = 0x20);
-	void					Close();
-	inline bool				WriteToFile(const std::string& theFileName);
 	void					WriteBytes(const void* theData, uint32_t theDataLen);
 	void					WriteUInt64(uint64_t theUInt64);
 	void					WriteUInt32(uint32_t theUInt32);
@@ -83,78 +75,66 @@ public:
 	void					WriteBool(bool theBool);
 	void					WriteFloat(float theFloat);
 	void					WriteDouble(double theDouble);
-	void					WriteString(const std::string& theStr);
-	inline uint32_t			GetPos();
-	inline void				SetUInt32(uint32_t, uint32_t) { /* 未找到 */ }
-	inline void				SetUInt16(uint32_t, uint32_t) { /* 未找到 */ }
-	inline void				SetUInt8(uint32_t, uint32_t) { /* 未找到 */ }
-	inline void*			GetDataPtr() { return mData; }
-	inline int				GetDataLen() { return mDataLen; }
+	void					WriteString(std::string_view theStr);
+	inline void*			GetDataPtr() { return mData.data(); }
+	inline uint32_t			GetDataLen() { return static_cast<uint32_t>(mData.size()); }
 };
-
-typedef std::map<void*, int> PointerToIntMap;
-typedef std::map<int, void*> IntToPointerMap;
 
 class DataSync
 {
 protected:
-	DataReader*				mReader;
-	DataWriter*				mWriter;
-	int						mVersion;
-	PointerToIntMap			mPointerToIntMap;
-	IntToPointerMap			mIntToPointerMap;
-	std::vector<void**>		mPointerSyncList;
-	int						mCurPointerIndex;
-
-protected:
-	void ResetPointerTable();
-	void Reset();
+	DataReader*				mReader = nullptr;
+	DataWriter*				mWriter = nullptr;
+	int						mVersion = 0;
 
 public:
 	DataSync(DataReader& theReader);
 	DataSync(DataWriter& theWriter);
-	virtual ~DataSync();
+	~DataSync() = default;
 
-	inline void				SyncPointers() { /* 未找到 */ }
 	inline void				SetReader(DataReader* theReader) { mReader = theReader; }
 	inline void				SetWriter(DataWriter* theWriter) { mWriter = theWriter; }
 	inline DataReader*		GetReader() { return mReader; }
 	inline DataWriter*		GetWriter() { return mWriter; }
 	void					SyncBytes(void* theData, uint32_t theDataLen);
 	void					SyncUInt64(uint64_t& theNum);
-	void					SyncUInt32(char& theNum);
-	void					SyncUInt32(short& theNum);
-	void					SyncUInt32(long& theNum);
-	void					SyncUInt32(unsigned char& theNum);
-	void					SyncUInt32(unsigned short& theNum);
 	void					SyncUInt32(uint32_t& theNum);
-	void					SyncUInt32(int32_t& theNum);
+	template <typename T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>, int> = 0>
+	void					SyncUInt32(T& theNum)
+	{
+		uint32_t aNum = static_cast<uint32_t>(static_cast<std::make_unsigned_t<T>>(theNum));
+		SyncUInt32(aNum);
+		if (mReader)
+			theNum = static_cast<T>(aNum);
+	}
 	template<typename E, std::enable_if_t<std::is_enum_v<E>, int> = 0>
 	void					SyncUInt32(E& theEnum) { SyncUInt32(reinterpret_cast<std::underlying_type_t<E>&>(theEnum)); }
-	void					SyncUInt16(char& theNum);
-	void					SyncUInt16(short& theNum);
-	void					SyncUInt16(long& theNum);
-	void					SyncUInt16(unsigned char& theNum);
 	void					SyncUInt16(uint16_t& theNum);
-	void					SyncUInt16(uint32_t& theNum);
-	void					SyncUInt16(int32_t& theNum);
+	template <typename T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>, int> = 0>
+	void					SyncUInt16(T& theNum)
+	{
+		uint16_t aNum = static_cast<uint16_t>(static_cast<std::make_unsigned_t<T>>(theNum));
+		SyncUInt16(aNum);
+		if (mReader)
+			theNum = static_cast<T>(aNum);
+	}
 	template<typename E, std::enable_if_t<std::is_enum_v<E>, int> = 0>
 	void					SyncUInt16(E& theEnum) { SyncUInt16(reinterpret_cast<std::underlying_type_t<E>&>(theEnum)); }
 	void					SyncUInt8(uint8_t& theChar);
-	void					SyncUInt8(char& theChar);
-	void					SyncUInt8(short& theChar);
-	void					SyncUInt8(long& theChar);
-	void					SyncUInt8(unsigned short& theChar);
-	void					SyncUInt8(uint32_t& theChar);
-	void					SyncUInt8(int32_t& theChar);
+	template <typename T, std::enable_if_t<std::is_integral_v<T> && !std::is_same_v<T, bool>, int> = 0>
+	void					SyncUInt8(T& theChar)
+	{
+		uint8_t aChar = static_cast<uint8_t>(static_cast<std::make_unsigned_t<T>>(theChar));
+		SyncUInt8(aChar);
+		if (mReader)
+			theChar = static_cast<T>(aChar);
+	}
 	template<typename E, std::enable_if_t<std::is_enum_v<E>, int> = 0>
 	void					SyncUInt8(E& theEnum) { SyncUInt8(reinterpret_cast<std::underlying_type_t<E>&>(theEnum)); }
 	void					SyncBool(bool& theBool);
 	void					SyncFloat(float& theFloat);
 	void					SyncDouble(double& theDouble);
 	void					SyncString(std::string& theStr);
-	inline void				SyncPointer(void**) { /* 未找到 */ }
-	inline void				RegisterPointer(void*) { /* 未找到 */ }
 	inline void				SetVersion(int theVersion) { mVersion = theVersion; }
 	inline int				GetVersion() const { return mVersion; }
 };

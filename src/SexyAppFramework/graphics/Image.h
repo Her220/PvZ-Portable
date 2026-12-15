@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,23 +22,17 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __IMAGE_H__
-#define __IMAGE_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_GRAPHICS_IMAGE_H
+#define PVZP_SEXYAPPFRAMEWORK_GRAPHICS_IMAGE_H
 
 #include "Common.h"
 #include "Color.h"
 #include "misc/Rect.h"
 #include "misc/Point.h"
+#include <memory>
 
 namespace Sexy
 {
-
-struct Span
-{
-	int						mY;
-	int						mX;
-	int						mWidth;
-};
 
 enum AnimType
 {
@@ -81,11 +75,11 @@ public:
 	int						mHeight;
 
 	// for image strips
-	int						mNumRows; 
+	int						mNumRows;
 	int						mNumCols;
 
 	// for animations
-	AnimInfo				*mAnimInfo;
+	std::unique_ptr<AnimInfo>	mAnimInfo;
 
 public:
 	Image();
@@ -95,24 +89,19 @@ public:
 
 	int						GetWidth();
 	int						GetHeight();
-	int						GetCelWidth();		// returns the width of just 1 cel in a strip of images
-	int						GetCelHeight();	// like above but for vertical strips
+	int						GetCelWidth() { return mWidth / mNumCols; }		// returns the width of just 1 cel in a strip of images
+	int						GetCelHeight() { return mHeight / mNumRows; }	// like above but for vertical strips
 	int						GetAnimCel(int theTime); // use animinfo to return appropriate cel to draw at the time
 	Rect					GetAnimCelRect(int theTime);
-	Rect					GetCelRect(int theCel);				// Gets the rectangle for the given cel at the specified row/col 
+	Rect					GetCelRect(int theCel);				// Gets the rectangle for the given cel at the specified row/col
 	Rect					GetCelRect(int theCol, int theRow);	// Same as above, but for an image with both multiple rows and cols
 	void					CopyAttributes(Image *from);
 	Graphics*				GetGraphics();
 
-	virtual bool			PolyFill3D(const Point theVertices[], int theNumVertices, const Rect *theClipRect, const Color &theColor, int theDrawMode, int tx, int ty);
-
-	virtual void			FillRect(const Rect& theRect, const Color& theColor, int theDrawMode);	
+	virtual void			FillRect(const Rect& theRect, const Color& theColor, int theDrawMode);
 	virtual void			DrawRect(const Rect& theRect, const Color& theColor, int theDrawMode);
 	virtual void			ClearRect(const Rect& theRect);
 	virtual void			DrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode);
-	virtual void			DrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode);
-	virtual void			FillScanLines(Span* theSpans, int theSpanCount, const Color& theColor, int theDrawMode);
-	virtual void			FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const Color& theColor, int theDrawMode, const uint8_t* theCoverage, int theCoverX, int theCoverY, int theCoverWidth, int theCoverHeight);
 	virtual void			Blt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor, int theDrawMode, bool linearFilter = true);
 	virtual void			BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode);
 	virtual void			BltRotated(Image* theImage, float theX, float theY, const Rect &theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY);
@@ -126,4 +115,4 @@ public:
 
 }
 
-#endif //__IMAGE_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_GRAPHICS_IMAGE_H

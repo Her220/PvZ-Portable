@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,23 +22,12 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __DEBUG_INCLUDED__
-#define __DEBUG_INCLUDED__
+#ifndef PVZP_SEXYAPPFRAMEWORK_MISC_DEBUG_H
+#define PVZP_SEXYAPPFRAMEWORK_MISC_DEBUG_H
 
-#include "Common.h"
 #include <cassert>
 
 extern bool gInAssert;
-
-#ifdef SEXY_TRACING_ENABLED
-void SexyTrace(const char *theStr);
-#define SEXY_TRACE(theStr) SexyTrace(theStr)
-#else
-#define SEXY_TRACE(theStr)
-#endif
-
-extern void SexyTraceFmt(const char* fmt ...);
-extern void OutputDebug(const char* fmt ...);
 
 #ifdef NDEBUG
 
@@ -52,4 +41,4 @@ extern void OutputDebug(const char* fmt ...);
 
 #endif // NDEBUG
 
-#endif //__DEBUG_INCLUDED__
+#endif //PVZP_SEXYAPPFRAMEWORK_MISC_DEBUG_H

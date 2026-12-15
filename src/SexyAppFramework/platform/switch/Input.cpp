@@ -1,10 +1,7 @@
 /*
- * Portions of this file are based on the PopCap Games Framework
- * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
- * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
+ * SPDX-License-Identifier: LGPL-3.0-or-later
  *
  * This file is part of PvZ-Portable.
  *
@@ -81,10 +78,14 @@ bool SexyAppBase::StartTextInput(std::string& theInput)
 
 void SexyAppBase::StopTextInput()
 {
-	
+
 }
 
-bool SexyAppBase::ProcessDeferredMessages(bool singleMessage)
+void SexyAppBase::SetTextInputRect([[maybe_unused]] const Rect& theRect)
+{
+}
+
+bool SexyAppBase::ProcessDeferredMessages()
 {
 	if (!appletMainLoop())
 	{

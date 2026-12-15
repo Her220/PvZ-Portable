@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -24,37 +24,36 @@
 
 // ScrollbarWidget.h: interface for the ScrollbarWidget class.
 //
-//////////////////////////////////////////////////////////////////////
 
-#ifndef __SCROLLBARWIDGET_H__
-#define __SCROLLBARWIDGET_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_WIDGET_SCROLLBARWIDGET_H
+#define PVZP_SEXYAPPFRAMEWORK_WIDGET_SCROLLBARWIDGET_H
 
 #include "Widget.h"
 #include "ButtonListener.h"
 
-namespace Sexy 
+namespace Sexy
 {
 
 class ScrollListener;
 class ScrollbuttonWidget;
 
-class ScrollbarWidget : public Widget, public ButtonListener 
+class ScrollbarWidget : public Widget, public ButtonListener
 {
 public:
 
-enum 
+enum
 {
 	UPDATE_MODE_IDLE		=0,
 	UPDATE_MODE_PGUP,
 	UPDATE_MODE_PGDN
-};		
+};
 
 public:
 
 	ScrollbuttonWidget		*mUpButton;
 	ScrollbuttonWidget		*mDownButton;
 
-	bool					mInvisIfNoScroll;			
+	bool					mInvisIfNoScroll;
 
 public:
 
@@ -87,7 +86,7 @@ public:
 	virtual void			SetValue(double theNewValue);
 	virtual void			SetHorizontal(bool isHorizontal);
 
-	virtual void			ResizeScrollbar(int theX, int theY, int theWidth, int theHeight);			
+	virtual void			ResizeScrollbar(int theX, int theY, int theWidth, int theHeight);
 	virtual bool			AtBottom();
 	virtual void			GoToBottom();
 	virtual void			DrawThumb(Graphics *g, int theX, int theY, int theWidth, int theHeight);
@@ -111,4 +110,4 @@ public:
 
 }
 
-#endif // __SCROLLBARWIDGET_H__
+#endif // PVZP_SEXYAPPFRAMEWORK_WIDGET_SCROLLBARWIDGET_H

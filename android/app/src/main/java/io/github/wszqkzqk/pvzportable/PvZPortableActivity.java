@@ -25,11 +25,15 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.RelativeLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.libsdl.app.SDLActivity;
 
@@ -37,6 +41,7 @@ import java.io.File;
 
 public class PvZPortableActivity extends SDLActivity {
     private static final String TAG = "PvZPortable";
+    private OnBackInvokedCallback mBackCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,12 +58,40 @@ public class PvZPortableActivity extends SDLActivity {
 
         super.onCreate(savedInstanceState);
         hideSystemUI();
+        setupImeLayoutAdjustment();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            mBackCallback = this::dispatchBackToSdl;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                mBackCallback
+            );
+        }
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemUI();
+    }
+
+    @Override
+    public void onBackPressed() {
+        dispatchBackToSdl();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (mBackCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mBackCallback);
+            mBackCallback = null;
+        }
+        super.onDestroy();
+    }
+
+    private void dispatchBackToSdl() {
+        SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_BACK);
+        SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_BACK);
     }
 
     private void hideSystemUI() {
@@ -82,12 +115,31 @@ public class PvZPortableActivity extends SDLActivity {
         }
     }
 
+    private void setupImeLayoutAdjustment() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); // legacy adjustPan is inert with edge-to-edge on R+
+            View content = findViewById(android.R.id.content);
+            content.setOnApplyWindowInsetsListener((v, insets) -> {
+                int shift = 0;
+                if (insets.isVisible(WindowInsets.Type.ime()) && mTextEdit != null) {
+                    int imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                    View dummyEdit = mTextEdit; // DummyEdit is package-private, access via View
+                    if (dummyEdit.getLayoutParams() instanceof RelativeLayout.LayoutParams) {
+                        RelativeLayout.LayoutParams p = (RelativeLayout.LayoutParams) dummyEdit.getLayoutParams();
+                        shift = Math.max(0, p.topMargin + p.height - (v.getHeight() - imeBottom));
+                    }
+                }
+                mLayout.setTranslationY(-shift);
+                return v.onApplyWindowInsets(insets);
+            });
+        } else {
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
+        }
+    }
+
     @Override
     protected String[] getLibraries() {
-        return new String[]{
-            "SDL2",
-            "main"
-        };
+        return new String[]{"main"};
     }
 
     @Override

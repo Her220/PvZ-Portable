@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __SEXYAPPFRAMEWORK_COMMON_H__
-#define __SEXYAPPFRAMEWORK_COMMON_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_COMMON_H
+#define PVZP_SEXYAPPFRAMEWORK_COMMON_H
 
 #include <string>
 #include <cstring>
@@ -31,164 +31,55 @@
 #include <map>
 #include <cstdlib>
 #include <cstdint>
+#include <cstdarg>
 #include <ctime>
-#include <filesystem>
 #include <string_view>
 #include <type_traits>
 #include <bit>
+#include <algorithm>
 
 #ifdef _MSC_VER
 #include <intrin.h>
 #endif
 
-#ifdef _WIN32
-#undef _WIN32_WINNT
-#undef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#define _WIN32_WINNT 0x0500
-#undef _UNICODE
-#undef UNICODE
-#define NOMINMAX 1
-#include <windows.h>
-#include <shellapi.h>
-#include <mmsystem.h>
-#else
-#include <strings.h>
-#endif
-
-// fallback if NOMINMAX fails (somehow?)
-#undef min
-#undef max
-
-// Define unreachable()
-#ifdef _MSC_VER
-#include <direct.h>
-#include <io.h>
-#define unreachable() __assume(0)
-#define strcasecmp _stricmp
-#define strncasecmp _strnicmp
-#define getcwd _getcwd
-#define access _access
-#define F_OK 0
-
-inline int nanosleep(const struct timespec* ts, struct timespec* rem)
-{
-	// rem is not implemented
-	HANDLE timer = CreateWaitableTimer(nullptr, TRUE, nullptr);
-	if (!timer)
-		return -1;
-
-	// SetWaitableTimer() defines interval in 100ns units.
-	// negative is to indicate relative time.
-	time_t sec = ts->tv_sec;
-	long nsec = ts->tv_nsec;
-	if (sec < 0 || (sec == 0 && nsec <= 0))
-	{
-		CloseHandle(timer);
-		return 0;
-	}
-
-	LARGE_INTEGER delay;
-	delay.QuadPart = -((LONGLONG)sec * 10000000LL + (LONGLONG)nsec / 100LL);
-	BOOL ok = SetWaitableTimer(timer, &delay, 0, nullptr, nullptr, FALSE) &&
-		WaitForSingleObject(timer, INFINITE) == WAIT_OBJECT_0;
-
-	CloseHandle(timer);
-
-	if (!ok)
-		return -1;
-
-	return 0;
-}
-#elif defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 5)) || defined(__clang__)
-#define unreachable() __builtin_unreachable()
-#else
-#define unreachable() ((void)0)
-#endif
-
-#define LENGTH(anyarray) (sizeof(anyarray) / sizeof(anyarray[0]))
-
-typedef unsigned char uchar;
-typedef unsigned short ushort;
-typedef unsigned int uint;
-typedef unsigned long ulong;
-typedef int64_t int64;
-
 typedef std::map<std::string, std::string> DefinesMap;
-typedef std::vector<char> CharVector;
 
 namespace Sexy
 {
 
-const ulong SEXY_RAND_MAX = 0x7FFFFFFF;
+[[noreturn]] inline void Unreachable() noexcept
+{
+#if defined(_MSC_VER)
+	__assume(0);
+#elif defined(__GNUC__) || defined(__clang__)
+	__builtin_unreachable();
+#else
+	std::abort();
+#endif
+}
+
+inline constexpr uint32_t SEXY_RAND_MAX = 0x7FFFFFFF;
 
 extern bool			gDebug;
-
-void				PrintF(const char *text, ...);
 
 int					Rand();
 int					Rand(int range);
 float				Rand(float range);
-void				SRand(ulong theSeed);
-extern std::string	VFormat(const char* fmt, va_list argPtr);
-extern std::string	StrFormat(const char* fmt ...);
-std::string			GetAppDataFolder();
-void				SetAppDataFolder(const std::string& thePath);
-std::string			GetAppDataPath(const std::string& theRelativePath);
-const std::string&	GetResourceFolder();
-void				SetResourceFolder(const std::string& thePath);
-std::string			GetResourcePath(const std::string& theRelativePath);
-std::string			StringToUpper(const std::string& theString);
-std::string			StringToLower(const std::string& theString);
-std::string			Upper(const std::string& theData);
-std::string			Lower(const std::string& theData);
-std::string			Trim(const std::string& theString);
+void				SRand(uint32_t theSeed);
+std::string			StringToUpper(std::string_view theString);
+std::string			StringToLower(std::string_view theString);
+std::string			Upper(std::string_view theData);
+std::string			Lower(std::string_view theData);
+std::string			Trim(std::string_view theString);
 bool				StringToInt(const std::string& theString, int* theIntVal);
 bool				StringToDouble(const std::string& theString, double* theDoubleVal);
-int					StrFindNoCase(const char *theStr, const char *theFind);
-bool				StrPrefixNoCase(const char *theStr, const char *thePrefix, int maxLength = 10000000);
 std::string			CommaSeperate(int theValue);
-std::string			Evaluate(const std::string& theString, const DefinesMap& theDefinesMap);
-std::string			XMLDecodeString(const std::string& theString);
-std::string			XMLEncodeString(const std::string& theString);
-
-bool				Deltree(const std::string& thePath);
-bool				FileExists(const std::string& theFileName);
-void				MkDir(const std::string& theDir);
-std::string			GetFileName(const std::string& thePath, bool noExtension = false);
-std::string			GetFileDir(const std::string& thePath, bool withSlash = false);
-std::string			RemoveTrailingSlash(const std::string& theDirectory);
-std::string			GetCurDir();
-std::string			GetFullPath(const std::string& theRelPath);
-std::string			GetPathFrom(const std::string& theRelPath, const std::string& theDir);
-bool				IsPathRooted(std::string_view thePath);
-bool				AllowAllAccess(const std::string& theFileName);
-
-// Read memory and then move the pointer
-void				SMemR(void*& _Src, void* _Dst, size_t _Size);
-void				SMemRStr(void*& _Src, std::string& theString);
-// Write memory and then move the pointer
-void				SMemW(void*& _Dst, const void* _Src, size_t _Size);
-void				SMemWStr(void*& _Dst, const std::string& theString);
-
-inline void			inlineLTrim(std::string &theData, const std::string& theChars = " \t\r\n")
-{
-    theData.erase(0, theData.find_first_not_of(theChars));
-}
-
-inline void			inlineRTrim(std::string &theData, const std::string& theChars = " \t\r\n")
-{
-    theData.resize(theData.find_last_not_of(theChars) + 1);
-}
-
-inline void			inlineTrim(std::string &theData, const std::string& theChars = " \t\r\n")
-{
-	inlineRTrim(theData, theChars);
-	inlineLTrim(theData, theChars);
-}
+std::string			Evaluate(std::string_view theString, const DefinesMap& theDefinesMap);
+std::string			XMLDecodeString(std::string_view theString);
+std::string			XMLEncodeString(std::string_view theString);
 
 // Decode next UTF-8 codepoint, advancing theOffset. Returns false on end/error.
-inline bool UTF8DecodeNext(const std::string& theString, size_t& theOffset, char32_t& theOutChar)
+inline bool UTF8DecodeNext(std::string_view theString, size_t& theOffset, char32_t& theOutChar)
 {
 	if (theOffset >= theString.size())
 		return false;
@@ -231,6 +122,61 @@ inline bool UTF8DecodeNext(const std::string& theString, size_t& theOffset, char
 	theOutChar = aValue;
 	theOffset += aLength;
 	return true;
+}
+
+// Advance one code point forward. Returns the new offset clamped to size.
+inline size_t UTF8NextBoundary(std::string_view theString, size_t theOffset)
+{
+	if (theOffset >= theString.size())
+		return theString.size();
+	char32_t aChar = 0;
+	size_t aNext = theOffset;
+	if (UTF8DecodeNext(theString, aNext, aChar))
+		return aNext;
+	return theOffset + 1;
+}
+
+// Step one code point backward to its lead byte. Returns 0 if at the start.
+inline size_t UTF8PrevBoundary(std::string_view theString, size_t theOffset)
+{
+	if (theOffset == 0 || theString.empty())
+		return 0;
+	size_t aPos = std::min(theOffset, theString.size()) - 1;
+	while (aPos > 0 && (static_cast<unsigned char>(theString[aPos]) & 0xC0) == 0x80)
+		aPos--;
+	return aPos;
+}
+
+// Byte offset of the theCodePointIndex-th code point (size if fewer or on invalid UTF-8).
+inline size_t UTF8ByteOffsetForCodePoint(std::string_view theString, size_t theCodePointIndex)
+{
+	size_t aOffset = 0;
+	char32_t aChar = 0;
+	for (size_t i = 0; i < theCodePointIndex; i++)
+	{
+		if (!UTF8DecodeNext(theString, aOffset, aChar))
+			return theString.size();
+	}
+	return aOffset;
+}
+
+// Number of UTF-8 code points in theString.
+inline size_t UTF8CodePointCount(std::string_view theString)
+{
+	size_t aCount = 0;
+	size_t aOffset = 0;
+	char32_t aChar = 0;
+	while (UTF8DecodeNext(theString, aOffset, aChar))
+		aCount++;
+	return aCount;
+}
+
+// Code point starting at theOffset, 0 on end/error.
+inline char32_t UTF8CodePointAt(std::string_view theString, size_t theOffset)
+{
+	char32_t aChar = 0;
+	UTF8DecodeNext(theString, theOffset, aChar);
+	return aChar;
 }
 
 // Opening punctuation that must not appear at end of a line
@@ -288,23 +234,6 @@ inline bool IsAutoBreakChar(char32_t theChar)
 		(theChar >= 0x1F300 && theChar <= 0x1FAFF) || // Emoji Symbols & Pictographs
 		(theChar >= 0x20000 && theChar <= 0x2FA1F);  // CJK Extension B-F & Supplements
 }
-
-// UTF-8 path conversion helpers for Windows Unicode path support
-#ifdef _WIN32
-inline std::filesystem::path PathFromU8(std::string_view s)
-{
-	return std::filesystem::path(std::u8string_view(reinterpret_cast<const char8_t*>(s.data()), s.size()));
-}
-
-inline std::string PathToU8(const std::filesystem::path& p)
-{
-	auto u8 = p.generic_u8string();
-	return std::string(u8.begin(), u8.end());
-}
-#else
-inline std::filesystem::path PathFromU8(std::string_view s) { return std::filesystem::path(s); }
-inline std::string PathToU8(const std::filesystem::path& p) { return p.string(); }
-#endif
 
 // Byte swap helpers
 inline constexpr uint16_t ByteSwap16(uint16_t v) noexcept
@@ -388,8 +317,41 @@ inline constexpr uint32_t ToBE32(uint32_t v) noexcept { return EndianConvert<uin
 inline constexpr uint64_t FromBE64(uint64_t v) noexcept { return EndianConvert<uint64_t, std::endian::big>(v); }
 inline constexpr uint64_t ToBE64(uint64_t v) noexcept { return EndianConvert<uint64_t, std::endian::big>(v); }
 
-struct StringLessNoCase { bool operator()(const std::string &s1, const std::string &s2) const { return strcasecmp(s1.c_str(),s2.c_str())<0; } };
+// Locale-independent ASCII case-insensitive comparison helpers.
+inline int StrCompareIgnoreCase(std::string_view theLeft, std::string_view theRight) noexcept
+{
+	const size_t aCommonLen = std::min(theLeft.size(), theRight.size());
+	for (size_t i = 0; i < aCommonLen; ++i)
+	{
+		unsigned char aLeft = static_cast<unsigned char>(theLeft[i]);
+		unsigned char aRight = static_cast<unsigned char>(theRight[i]);
+		if (aLeft >= 'A' && aLeft <= 'Z') aLeft += 'a' - 'A';
+		if (aRight >= 'A' && aRight <= 'Z') aRight += 'a' - 'A';
+		if (aLeft != aRight)
+			return (aLeft < aRight) ? -1 : 1;
+	}
+	if (theLeft.size() != theRight.size())
+		return (theLeft.size() < theRight.size()) ? -1 : 1;
+	return 0;
+}
+
+inline bool StrEqualsIgnoreCase(std::string_view theLeft, std::string_view theRight) noexcept
+{
+	return theLeft.size() == theRight.size() && StrCompareIgnoreCase(theLeft, theRight) == 0;
+}
+
+inline bool StrStartsWithIgnoreCase(std::string_view theStr, std::string_view thePrefix) noexcept
+{
+	return theStr.size() >= thePrefix.size() &&
+		StrCompareIgnoreCase(theStr.substr(0, thePrefix.size()), thePrefix) == 0;
+}
+
+struct StringLessNoCase
+{
+	using is_transparent = void;
+	bool operator()(std::string_view s1, std::string_view s2) const noexcept { return StrCompareIgnoreCase(s1, s2) < 0; }
+};
 
 }
 
-#endif //__SEXYAPPFRAMEWORK_COMMON_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_COMMON_H

@@ -19,12 +19,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __ACHIEVEMENTSSCREEN_H__
-#define __ACHIEVEMENTSSCREEN_H__
-// @Patoke: implement file
+#ifndef PVZP_LAWN_WIDGET_ACHIEVEMENTSSCREEN_H
+#define PVZP_LAWN_WIDGET_ACHIEVEMENTSSCREEN_H
 
-#include "../../ConstEnums.h"
 #include "widget/Widget.h"
+#include <string_view>
 
 class LawnApp;
 
@@ -51,27 +50,26 @@ enum AchievementId {
 	Immortal, //
 	ToweringWisdom, //
 	MustacheMode, //
-    MAX_ACHIEVEMENTS
+	MAX_ACHIEVEMENTS
 };
 
-// todo @Patoke: add these
 class AchievementItem {
 public:
-    std::string name;
-    std::string description;
+	std::string_view name;
+	std::string_view description;
 };
 
-extern AchievementItem gAchievementList[MAX_ACHIEVEMENTS];
+extern const AchievementItem gAchievementList[MAX_ACHIEVEMENTS];
 
 class AchievementsWidget : public Widget {
 public:
-	LawnApp*	mApp;                       //+GOTY @Patoke: 0xA8
-	int			mScrollDirection;			//+GOTY @Patoke: 0xAC
-	Rect		mMoreRockRect;				//+GOTY @Patoke: 0xC0
-	int			mScrollValue;				//+GOTY @Patoke: 0xB0
-	int			mScrollDecay;				//+GOTY @Patoke: 0xB4
-	int			mDefaultScrollValue;		//+GOTY @Patoke: 0xB8
-	bool		mDidPressMoreButton;		//+GOTY @Patoke: 0xBC
+	LawnApp*	mApp;                       //+0xA8
+	int			mScrollDirection;			//+0xAC
+	Rect		mMoreRockRect;				//+0xC0
+	int			mScrollValue;				//+0xB0
+	int			mScrollDecay;				//+0xB4
+	int			mDefaultScrollValue;		//+0xB8
+	bool		mDidPressMoreButton;		//+0xBC
 
 	AchievementsWidget(LawnApp* theApp);
 	~AchievementsWidget() override;

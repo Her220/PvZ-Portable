@@ -18,13 +18,14 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
+#include <algorithm>
 
 #include "../Resources.h"
 #include "ToolTipWidget.h"
 #include "../GameConstants.h"
-#include "../Sexy.TodLib/TodCommon.h"
+#include "../PvzpLib/PvzpCommon.h"
 #include "graphics/Font.h"
-#include "../Sexy.TodLib/TodStringFile.h"
+#include "../PvzpLib/PvzpStringFile.h"
 
 using namespace Sexy;
 
@@ -43,15 +44,13 @@ ToolTipWidget::ToolTipWidget()
 	mMaxLinesWidth = 0;
 }
 
-void ToolTipWidget::GetLines(std::vector<std::string>& theLines)
+void ToolTipWidget::GetLines(std::vector<std::string_view>& theLines)
 {
 	int aLineWidth = 0;
 	size_t aLineStart = 0;
 	size_t aCurPos = 0;
 	char32_t aPrevChar = 0;
-
-	int aBreakDrawLen = -1;
-	size_t aBreakResumePos = 0;
+	std::string_view aLabelView(mLabel);
 
 	while (aCurPos < mLabel.size())
 	{
@@ -68,10 +67,9 @@ void ToolTipWidget::GetLines(std::vector<std::string>& theLines)
 
 		if (aChar == U'\n')
 		{
-			theLines.push_back(mLabel.substr(aLineStart, aCharStart - aLineStart));
+			theLines.push_back(aLabelView.substr(aLineStart, aCharStart - aLineStart));
 			aLineWidth = 0;
 			aLineStart = aCharEnd;
-			aBreakDrawLen = -1;
 			aPrevChar = 0;
 			continue;
 		}
@@ -80,17 +78,14 @@ void ToolTipWidget::GetLines(std::vector<std::string>& theLines)
 
 		if (aChar == U' ')
 		{
-			aBreakDrawLen = aCharStart - aLineStart;
-			aBreakResumePos = aCharEnd;
 			if (aLineWidth >= mGetsLinesWidth)
 			{
-				theLines.push_back(mLabel.substr(aLineStart, aBreakDrawLen));
-				aCurPos = aBreakResumePos;
+				theLines.push_back(aLabelView.substr(aLineStart, aCharStart - aLineStart));
+				aCurPos = aCharEnd;
 				while (aCurPos < mLabel.size() && mLabel[aCurPos] == ' ')
 					aCurPos++;
 				aLineStart = aCurPos;
 				aLineWidth = 0;
-				aBreakDrawLen = -1;
 				aPrevChar = 0;
 				continue;
 			}
@@ -100,15 +95,12 @@ void ToolTipWidget::GetLines(std::vector<std::string>& theLines)
 			aCharStart > aLineStart &&
 			!Sexy::IsOpeningPunctuation(aPrevChar))
 		{
-			aBreakDrawLen = aCharStart - aLineStart;
-			aBreakResumePos = aCharStart;
 			if (aLineWidth >= mGetsLinesWidth)
 			{
-				theLines.push_back(mLabel.substr(aLineStart, aBreakDrawLen));
-				aCurPos = aBreakResumePos;
+				theLines.push_back(aLabelView.substr(aLineStart, aCharStart - aLineStart));
+				aCurPos = aCharStart;
 				aLineStart = aCurPos;
 				aLineWidth = 0;
-				aBreakDrawLen = -1;
 				aPrevChar = 0;
 				continue;
 			}
@@ -118,13 +110,13 @@ void ToolTipWidget::GetLines(std::vector<std::string>& theLines)
 
 	if (aLineStart < mLabel.size())
 	{
-		theLines.push_back(mLabel.substr(aLineStart));
+		theLines.push_back(aLabelView.substr(aLineStart));
 	}
 }
 
 void ToolTipWidget::CalculateSize()
 {
-	std::vector<std::string> aLines;
+	std::vector<std::string_view> aLines;
 
 	int aTitleWidth = FONT_TINYBOLD->StringWidth(mTitle);
 	int aWarningWidth = FONT_PICO129->StringWidth(mWarningText);
@@ -134,6 +126,7 @@ void ToolTipWidget::CalculateSize()
 	if (mMaxLinesWidth > 0)
 		mGetsLinesWidth = std::min(mGetsLinesWidth, mMaxLinesWidth);
 	GetLines(aLines);
+	const int aLineCount = static_cast<int>(aLines.size());
 
 	for (size_t i = 0; i < aLines.size(); i++)
 	{
@@ -150,27 +143,27 @@ void ToolTipWidget::CalculateSize()
 	{
 		aHeight += FONT_TINYBOLD->GetAscent() + 2;
 	}
-	aHeight += aLines.size() * FONT_PICO129->GetAscent();
+	aHeight += aLineCount * FONT_PICO129->GetAscent();
 
 	mWidth = aMaxWidth + 10;
-	mHeight = aHeight + aLines.size() * 2 - 2;
+	mHeight = aHeight + aLineCount * 2 - 2;
 }
 
-void ToolTipWidget::SetLabel(const std::string& theLabel)
+void ToolTipWidget::SetLabel(std::string_view theLabel)
 {
-	mLabel = TodStringTranslate(theLabel);
+	mLabel = PvzpStringTranslate(theLabel);
 	CalculateSize();
 }
 
-void ToolTipWidget::SetTitle(const std::string& theTitle)
+void ToolTipWidget::SetTitle(std::string_view theTitle)
 {
-	mTitle = TodStringTranslate(theTitle);
+	mTitle = PvzpStringTranslate(theTitle);
 	CalculateSize();
 }
 
-void ToolTipWidget::SetWarningText(const std::string& theWarningText)
+void ToolTipWidget::SetWarningText(std::string_view theWarningText)
 {
-	mWarningText = TodStringTranslate(theWarningText);
+	mWarningText = PvzpStringTranslate(theWarningText);
 	CalculateSize();
 }
 
@@ -236,13 +229,13 @@ void ToolTipWidget::Draw(Graphics* g)
 		aPosY += FONT_PICO129->GetAscent() + 2;
 	}
 
-	std::vector<std::string> aLines;
+	std::vector<std::string_view> aLines;
 	GetLines(aLines);
 
 	g->SetFont(FONT_PICO129);
 	for (size_t i = 0; i < aLines.size(); i++)
 	{
-		std::string aLine = aLines[i];
+		std::string_view aLine = aLines[i];
 		g->DrawString(aLine, aPosX + (mWidth - FONT_PICO129->StringWidth(aLine)) / 2, aPosY + FONT_PICO129->GetAscent());
 		aPosY += FONT_PICO129->GetAscent() + 2;
 	}

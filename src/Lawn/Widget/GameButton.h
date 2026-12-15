@@ -19,11 +19,12 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __GAMEBUTTON_H__
-#define __GAMEBUTTON_H__
+#ifndef PVZP_LAWN_WIDGET_GAMEBUTTON_H
+#define PVZP_LAWN_WIDGET_GAMEBUTTON_H
 
 #include "misc/SexyVector.h"
 #include "widget/DialogButton.h"
+#include <memory>
 
 //using namespace std;
 using namespace Sexy;
@@ -38,16 +39,6 @@ public:
 		BUTTON_LABEL_CENTER = 0,
 		BUTTON_LABEL_RIGHT = 1
 	};
-	enum
-	{
-		COLOR_LABEL = 0,
-		COLOR_LABEL_HILITE = 1,
-		COLOR_DARK_OUTLINE = 2,
-		COLOR_LIGHT_OUTLINE = 3,
-		COLOR_MEDIUM_OUTLINE = 4,
-		COLOR_BKG = 5,
-		NUM_COLORS = 6
-	};
 
 public:
 	LawnApp*				mApp;
@@ -60,11 +51,11 @@ public:
 	bool					mIsOver;
 	bool					mIsDown;
 	bool					mDisabled;
-	Color					mColors[6];
+	ButtonColorScheme		mColors;
 	int						mId;
 	std::string				mLabel;
 	int						mLabelJustify;
-	_Font*					mFont;
+	std::unique_ptr<_Font>		mFont;
 	Image*					mButtonImage;
 	Image*					mOverImage;
 	Image*					mDownImage;
@@ -90,16 +81,18 @@ public:
 	GameButton(int theId);
 	~GameButton();
 
-	static /*inline*/ bool	HaveButtonImage(Image* theImage, Rect& theRect);
+	static bool	HaveButtonImage(Image* theImage, Rect& theRect);
 	void					DrawButtonImage(Graphics* g, Image* theImage, Rect& theRect, int theX, int theY);
-	/*inline*/ void			SetFont(_Font* theFont);
-	/*inline*/ bool			IsButtonDown();
+	void			SetFont(_Font* theFont);
+	void			SetLabelColor(const Color& theColor);
+	void			SetLabelHiliteColor(const Color& theColor);
+	bool			IsButtonDown();
 	void					Draw(Graphics* g);
-	/*inline*/ void			SetDisabled(bool theDisabled);
-	/*inline*/ bool			IsMouseOver();
+	void			SetDisabled(bool theDisabled);
+	bool			IsMouseOver();
 	void					Update();
-	/*inline*/ void			Resize(int theX, int theY, int theWidth, int theHeight);
-	/*inline*/ void			SetLabel(const std::string& theLabel);
+	void			Resize(int theX, int theY, int theWidth, int theHeight);
+	void			SetLabel(std::string_view theLabel);
 };
 
 class LawnStoneButton : public DialogButton
@@ -108,33 +101,31 @@ public:
 	LawnStoneButton(Image* theComponentImage, int theId, ButtonListener* theListener) : DialogButton(theComponentImage, theId, theListener) { }
 
 	void					Draw(Graphics* g) override;
-	/*inline*/ void			SetLabel(const std::string& theLabel);
+	void			SetLabel(std::string_view theLabel);
 };
 
 class NewLawnButton : public DialogButton
 {
 public:
-    _Font*					mHiliteFont;
-    int						mTextDownOffsetX;
-    int						mTextDownOffsetY;
-	int						mButtonOffsetX;
+	_Font*					mHiliteFont;
+	int						mTextDownOffsetX;
+	int						mTextDownOffsetY;
+	int						mButtonOffsetX;		// static layout offset, set once at creation
 	int						mButtonOffsetY;
 	bool					mUsePolygonShape;
 	SexyVector2				mPolygonShape[4];
 
 public:
-    NewLawnButton(Image* theComponentImage, int theId, ButtonListener* theListener);
+	NewLawnButton(Image* theComponentImage, int theId, ButtonListener* theListener);
 	~NewLawnButton() override;
-	
-    void					Draw(Graphics* g) override;
+
+	void					Draw(Graphics* g) override;
 	bool					IsPointVisible(int x, int y) override;
-    void					SetLabel(const std::string& theLabel);
-	// @Patoke: user defined
-	void					SetOffset(int theX, int theY);
+	void					SetLabel(std::string_view theLabel);
 };
 
-LawnStoneButton*			MakeButton(int theId, ButtonListener* theListener, const std::string& theText);
-NewLawnButton*				MakeNewButton(int theId, ButtonListener* theListener, const std::string& theText, _Font* theFont, Image* theImageNormal, Image* theImageOver, Image* theImageDown);
+std::unique_ptr<LawnStoneButton>	MakeButton(int theId, ButtonListener* theListener, std::string_view theText);
+std::unique_ptr<NewLawnButton>	MakeNewButton(int theId, ButtonListener* theListener, std::string_view theText, _Font* theFont, Image* theImageNormal, Image* theImageOver, Image* theImageDown);
 void						DrawStoneButton(Graphics* g, int x, int y, int theWidth, int theHeight, bool isDown, bool isHighLighted, const std::string& theLabel);
 
 #endif

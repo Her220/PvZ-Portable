@@ -19,16 +19,17 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __USERDIALOG_H__
-#define __USERDIALOG_H__
+#ifndef PVZP_LAWN_WIDGET_USERDIALOG_H
+#define PVZP_LAWN_WIDGET_USERDIALOG_H
 
 #include "LawnDialog.h"
 #include "widget/ListListener.h"
 #include "widget/EditListener.h"
+#include <memory>
 
 namespace Sexy
 {
-	class ListWidget;
+class ListWidget;
 };
 
 class UserDialog : public LawnDialog, public ListListener, public EditListener
@@ -41,9 +42,9 @@ protected:
 	};
 
 public:
-	ListWidget*			mUserList;
-	DialogButton*		mRenameButton;
-	DialogButton*		mDeleteButton;
+	std::unique_ptr<ListWidget>	mUserList;
+	std::unique_ptr<DialogButton>	mRenameButton;
+	std::unique_ptr<DialogButton>	mDeleteButton;
 	int					mNumUsers;
 
 public:

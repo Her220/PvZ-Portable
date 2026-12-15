@@ -19,17 +19,23 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __CHEATDIALOG_H__
-#define __CHEATDIALOG_H__
+#ifndef PVZP_LAWN_WIDGET_CHEATDIALOG_H
+#define PVZP_LAWN_WIDGET_CHEATDIALOG_H
 
 #include "LawnDialog.h"
 #include "widget/EditListener.h"
+#include <memory>
+
+namespace Sexy
+{
+class EditWidget;
+}
 
 class CheatDialog : public LawnDialog, public EditListener
 {
 public:
 	LawnApp*			mApp;
-	EditWidget*			mLevelEditWidget;
+	std::unique_ptr<EditWidget>	mLevelEditWidget;
 
 public:
 	CheatDialog(LawnApp* theApp);

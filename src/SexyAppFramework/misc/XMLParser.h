@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __XMLPARSER_H__
-#define __XMLPARSER_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_MISC_XMLPARSER_H
+#define PVZP_SEXYAPPFRAMEWORK_MISC_XMLPARSER_H
 
 #include "Common.h"
 
@@ -61,7 +61,7 @@ public:
 		TYPE_COMMENT
 	};
 public:
-	
+
 	int						mType;
 	std::string				mSection;
 	std::string				mValue;
@@ -114,7 +114,7 @@ public:
 
 	void					SetEncodingType(XMLEncodingType theEncoding);
 	bool					OpenFile(const std::string& theFilename);
-	void					SetStringSource(const std::string& theString);
+	void					SetStringSource(std::string_view theString);
 	bool					NextElement(XMLElement* theElement);
 	std::string				GetErrorText();
 	int						GetCurrentLineNum();
@@ -128,4 +128,4 @@ public:
 
 };
 
-#endif //__XMLPARSER_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_MISC_XMLPARSER_H
