@@ -807,8 +807,36 @@ SeedType Coin::GetFinalSeedPacketType()
 	return SeedType::SEED_NONE;
 }
 
+// Los paquetes de semillas que caen (Its Raining Seeds, premios) son iconos de
+// interfaz: se dibujan a su resolucion original en su lugar del patio estirado.
+struct NativeCoinScope
+{
+	LawnApp* mApp;
+	Graphics* mG;
+	Rect mOldClip;
+	bool mActive;
+	NativeCoinScope(LawnApp* theApp, Graphics* g, float theBoardX, bool theActive) : mApp(theApp), mG(g), mOldClip(g->mClipRect), mActive(theActive)
+	{
+		if (!mActive)
+			return;
+		// El recorte pasa a ser la pantalla completa en esta proyeccion
+		float aLeft = mApp->BeginNativeBoardView(theBoardX);
+		mG->mClipRect = Rect(static_cast<int>(aLeft), mOldClip.mY, mApp->mWidth, mOldClip.mHeight);
+	}
+	~NativeCoinScope()
+	{
+		if (!mActive)
+			return;
+		mG->mClipRect = mOldClip;
+		mApp->BeginBoardView();
+	}
+};
+
 void Coin::Draw(Graphics* g)
 {
+	bool aIsSeedPacket = mType == CoinType::COIN_USABLE_SEED_PACKET || mType == CoinType::COIN_FINAL_SEED_PACKET;
+	NativeCoinScope aNative(mApp, g, g->mTransX + mPosX + mWidth / 2.0f, aIsSeedPacket && mBoard != nullptr && !mApp->IsCenteredBoard());
+
 	g->SetColor(GetColor());
 	if (mType == CoinType::COIN_DIAMOND)
 	{

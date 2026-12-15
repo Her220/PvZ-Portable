@@ -1264,6 +1264,9 @@ void GLInterface::UpdateViewport()
 
 void GLInterface::SetProjectionX(float theLeft, float theRight)
 {
+	// Upstream ahora junta los dibujos en lotes: hay que dibujar lo pendiente con la
+	// proyeccion anterior antes de cambiarla, o todo el lote sale con la nueva.
+	GfxFlush();
 	glUseProgram(gProgram);
 	float ortho[16];
 	MakeOrthoMatrix(theLeft, theRight, (float)mHeight, 0, -10, 10, ortho);

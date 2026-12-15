@@ -221,6 +221,7 @@ public:
 	int								BoardMouseX() const;
 	int								BoardMouseY() const;
 	void							BeginBoardView();
+	float							BeginNativeBoardView(float theBoardX);
 	void							EndBoardView();
 	// HUD: se dibuja sin estirar, con su diseno original de 800 de ancho anclado
 	// a la izquierda, al centro o a la derecha de la pantalla real.

@@ -1898,6 +1898,22 @@ void LawnApp::BeginBoardView()
 #endif
 }
 
+// Dentro de la vista del patio (estirada), cambia a una proyeccion sin estirar en
+// la que el punto theBoardX del mundo queda donde se veria estirado. Sirve para
+// dibujar algo a su resolucion original pero en su lugar del patio. Regresa la
+// coordenada del mundo que queda en el borde izquierdo de la pantalla; se vuelve
+// con BeginBoardView().
+float LawnApp::BeginNativeBoardView(float theBoardX)
+{
+	float aScreenX = (theBoardX - BoardViewLeft()) * mWidth / (float)BoardViewWidth();
+	float aLeft = theBoardX - aScreenX;
+#if !defined(__3DS__)
+	if (mGLInterface)
+		mGLInterface->SetProjectionX(aLeft, aLeft + mWidth);
+#endif
+	return aLeft;
+}
+
 // Sin patio (menus, pantalla de titulo, premios, creditos) el WidgetManager se
 // configura como una pantalla de BOARD_WIDTH centrada: el framework ya traslada
 // el dibujo y el mouse segun mScreenBounds, asi que los menus siguen usando sus

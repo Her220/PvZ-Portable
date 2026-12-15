@@ -4835,21 +4835,21 @@ void Challenge::UpdateRain()
 	mRainCounter--;
 	if (mRainCounter < 0 && !mBoard->mCutScene->IsBeforePreloading())
 	{
-		float aPosX = mApp->BoardViewLeft() + RandRangeFloat(40.0f, mApp->BoardViewWidth() - 60.0f); // antes 40..740: toda la vista visible
+		float aPosX = RandRangeFloat(40.0f, 740.0f) + WORLD_OFFSET_X; // original 40..740: sobre el patio y la alberca, no sobre la casa
 		float aPosY = RandRangeFloat(90.0f, 240.0f);
 		Reanimation* aSplashReanim = mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_SPLASH);
 		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(100, 200));
 		float aScale = RandRangeFloat(0.7f, 1.2f);
 		aSplashReanim->OverrideScale(aScale, aScale);
 
-		aPosX = mApp->BoardViewLeft() + RandRangeFloat(40.0f, mApp->BoardViewWidth() - 60.0f); // antes 40..740: toda la vista visible
+		aPosX = RandRangeFloat(40.0f, 740.0f) + WORLD_OFFSET_X; // original 40..740
 		aPosY = RandRangeFloat(290.0f, 410.0f);
 		mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_CIRCLE);
 		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(50, 150));
 		aScale = RandRangeFloat(0.7f, 1.1f);
 		aSplashReanim->OverrideScale(aScale, aScale);
 
-		aPosX = mApp->BoardViewLeft() + RandRangeFloat(40.0f, mApp->BoardViewWidth() - 60.0f); // antes 40..740: toda la vista visible
+		aPosX = RandRangeFloat(40.0f, 740.0f) + WORLD_OFFSET_X; // original 40..740
 		aPosY = RandRangeFloat(450.0f, 580.0f);
 		mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_SPLASH);
 		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(100, 200));
