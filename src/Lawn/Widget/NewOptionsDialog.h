@@ -19,20 +19,21 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __NEWOPTIONSDIALOG_H__
-#define __NEWOPTIONSDIALOG_H__
+#ifndef PVZP_LAWN_WIDGET_NEWOPTIONSDIALOG_H
+#define PVZP_LAWN_WIDGET_NEWOPTIONSDIALOG_H
 
 #include "widget/Dialog.h"
 #include "widget/SliderListener.h"
 #include "widget/CheckboxListener.h"
+#include <memory>
 
 class LawnApp;
 class LawnStoneButton;
 class NewLawnButton;
 namespace Sexy
 {
-	class Slider;
-	class Checkbox;
+class Slider;
+class Checkbox;
 };
 
 class NewOptionsDialog : public Sexy::Dialog, public Sexy::SliderListener, public Sexy::CheckboxListener
@@ -51,16 +52,16 @@ protected:
 	};
 
 public:
-	LawnApp*				mApp;
-	Sexy::Slider*			mMusicVolumeSlider;
-	Sexy::Slider*			mSfxVolumeSlider;
-	Sexy::Checkbox*			mFullscreenCheckbox;
-	Sexy::Checkbox*			mHardwareAccelerationCheckbox;
-	LawnStoneButton*		mAlmanacButton;
-	LawnStoneButton*		mBackToMainButton;
-	LawnStoneButton*		mRestartButton;
-	NewLawnButton*			mBackToGameButton;
-	bool					mFromGameSelector;
+	LawnApp*							mApp;
+	std::unique_ptr<Sexy::Slider>		mMusicVolumeSlider;
+	std::unique_ptr<Sexy::Slider>		mSfxVolumeSlider;
+	std::unique_ptr<Sexy::Checkbox>		mFullscreenCheckbox;
+	std::unique_ptr<Sexy::Checkbox>		mHardwareAccelerationCheckbox;
+	std::unique_ptr<LawnStoneButton>	mAlmanacButton;
+	std::unique_ptr<LawnStoneButton>	mBackToMainButton;
+	std::unique_ptr<LawnStoneButton>	mRestartButton;
+	std::unique_ptr<NewLawnButton>		mBackToGameButton;
+	bool								mFromGameSelector;
 
 public:
 	NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector);

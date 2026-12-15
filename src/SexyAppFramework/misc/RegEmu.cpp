@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -26,6 +26,8 @@
 
 #include "RegEmu.h"
 #include "Common.h"
+#include "misc/Log.h"
+#include "FileSystem.h"
 
 #include <map>
 #include <cstdio>
@@ -33,7 +35,7 @@
 #include <fstream>
 #include <vector>
 
-#define REGEMU_VERSION 1
+constexpr const int REGEMU_VERSION = 1;
 
 struct RegValue
 {
@@ -49,37 +51,38 @@ static void SaveToFile()
 {
 	if (currFile.empty())
 	{
-		Sexy::PrintF("RegEmu: Filename not specified, can't save\n");
+		Sexy::LogInfoLn("RegEmu: Filename not specified, can't save");
 		return;
 	}
 
 	std::ofstream f(Sexy::PathFromU8(currFile), std::ios::binary);
 	if (!f)
 	{
-		Sexy::PrintF("RegEmu: Couldn't open '%s' for writing\n", currFile.c_str());
+		Sexy::LogInfoLn("RegEmu: Couldn't open '{}' for writing", currFile);
 		return;
 	}
 
+	Sexy::InvalidateFileCache();
 	f.write("REGEMU", 6);
 
 	uint16_t aVersion = REGEMU_VERSION;
 	f.write(reinterpret_cast<const char*>(&aVersion), sizeof(uint16_t));
 
-	uint32_t aNumKeys = registry.size();
+	uint32_t aNumKeys = static_cast<uint32_t>(registry.size());
 	f.write(reinterpret_cast<const char*>(&aNumKeys), sizeof(uint32_t));
 
 	for (auto& keyPair : registry)
 	{
-		uint32_t aKeyNameLen = keyPair.first.size()+1;
+		uint32_t aKeyNameLen = static_cast<uint32_t>(keyPair.first.size()+1);
 		f.write(reinterpret_cast<const char*>(&aKeyNameLen), sizeof(uint32_t));
 		f.write(keyPair.first.c_str(), aKeyNameLen);
 
-		uint32_t aNumValues = keyPair.second.size();
+		uint32_t aNumValues = static_cast<uint32_t>(keyPair.second.size());
 		f.write(reinterpret_cast<const char*>(&aNumValues), sizeof(uint32_t));
 
 		for (auto& valuePair : registry[keyPair.first])
 		{
-			uint32_t aValueNameLen = valuePair.first.size()+1;
+			uint32_t aValueNameLen = static_cast<uint32_t>(valuePair.first.size()+1);
 			f.write(reinterpret_cast<const char*>(&aValueNameLen), sizeof(uint32_t));
 			f.write(valuePair.first.c_str(), aValueNameLen);
 
@@ -99,14 +102,14 @@ void regemu::SetRegFile(const std::string& fileName)
 	std::ifstream f(Sexy::PathFromU8(currFile), std::ios::binary);
 	if (!f)
 	{
-		Sexy::PrintF("RegEmu: Can't read '%s': File does not exist\n", currFile.c_str());
+		Sexy::LogInfoLn("RegEmu: Can't read '{}': File does not exist", currFile);
 		return;
 	}
 
 	char aHeader[6];
 	if (!f.read(aHeader, 6) || strncmp(aHeader, "REGEMU", 6))
 	{
-		Sexy::PrintF("RegEmu: Can't read '%s': Invalid header\n", currFile.c_str());
+		Sexy::LogInfoLn("RegEmu: Can't read '{}': Invalid header", currFile);
 		return;
 	}
 
@@ -147,19 +150,19 @@ void regemu::SetRegFile(const std::string& fileName)
 		}
 	}
 
-	Sexy::PrintF("RegEmu: Loaded from '%s': %zu total key(s)\n", currFile.c_str(), static_cast<size_t>(registry.size()));
+	Sexy::LogInfoLn("RegEmu: Loaded from '{}': {} total key(s)", currFile, static_cast<size_t>(registry.size()));
 }
 
 bool regemu::RegistryRead(const std::string& keyName, const std::string& valueName, uint32_t* type, uint8_t* value, uint32_t* length)
 {
 	if (!registry.count(keyName))
 	{
-		Sexy::PrintF("RegEmu: Key '%s' does not exist\n", keyName.c_str());
+		Sexy::LogInfoLn("RegEmu: Key '{}' does not exist", keyName);
 		return false;
 	}
 	if (!registry[keyName].count(valueName))
 	{
-		Sexy::PrintF("RegEmu: Value '%s' does not exist\n", valueName.c_str());
+		Sexy::LogInfoLn("RegEmu: Value '{}' does not exist", valueName);
 		return false;
 	}
 
@@ -181,32 +184,6 @@ bool regemu::RegistryWrite(const std::string& keyName, const std::string& valueN
 	memcpy(regvalue.mValue.data(), value, length);
 
 	registry[keyName][valueName] = regvalue;
-
-	SaveToFile();
-
-	return true;
-}
-
-bool regemu::RegistryEraseKey(const std::string& keyName)
-{
-	if (!registry.count(keyName))
-		return false;
-
-	registry.erase(keyName);
-	Sexy::PrintF("RegEmu: Erased key '%s'\n", keyName.c_str());
-
-	SaveToFile();
-
-	return true;
-}
-
-bool regemu::RegistryEraseValue(const std::string& keyName, const std::string& valueName)
-{
-	if (!registry.count(keyName) || !registry[keyName].count(valueName))
-		return false;
-
-	registry[keyName].erase(valueName);
-	Sexy::PrintF("RegEmu: Erased value '%s' from key '%s'\n", valueName.c_str(), keyName.c_str());
 
 	SaveToFile();
 

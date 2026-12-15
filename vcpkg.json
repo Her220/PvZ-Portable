@@ -1,15 +1,10 @@
 {
   "dependencies": [
     "libjpeg-turbo",
-    "libogg",
     "libopenmpt",
     "libpng",
-    "libvorbis",
-    "mpg123",
-    {
-      "name": "sdl2",
-      "platform": "!android"
-    },
+    "sdl3",
+    "sdl3-mixer",
     "zlib"
   ]
 }

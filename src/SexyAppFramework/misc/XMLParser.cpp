@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -21,6 +21,7 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
+#include <cstdint>
 
 #include "XMLParser.h"
 #include "paklib/PakInterface.h"
@@ -116,9 +117,8 @@ bool XMLParser::AddAttribute(XMLElement* theElement, const std::string& theAttri
 	return aRet.second;
 }
 
-bool XMLParser::GetAsciiChar(char* theChar, bool* error)
+bool XMLParser::GetAsciiChar(char* theChar, [[maybe_unused]] bool* error)
 {
-	(void)error;
 	char aChar = 0;
 	if (p_fread(&aChar, 1, 1, mFile) != 1) return false;
 
@@ -126,9 +126,8 @@ bool XMLParser::GetAsciiChar(char* theChar, bool* error)
 	return true;
 }
 
-bool XMLParser::GetUTF8Char(char* theChar, bool* error)
+bool XMLParser::GetUTF8Char(char* theChar, [[maybe_unused]] bool* error)  // EOF is not an encoding error
 {
-	(void)error; // EOF is not an encoding error
 	unsigned char aChar = 0;
 	if (p_fread(&aChar, 1, 1, mFile) != 1) return false;
 
@@ -263,7 +262,7 @@ bool XMLParser::GetUTF16BEChar(char* theChar, bool* error)
 }
 
 bool XMLParser::OpenFile(const std::string& theFileName)
-{		
+{
 	mFile = p_fopen(theFileName.c_str(), "r");
 
 	if (mFile == nullptr)
@@ -288,7 +287,7 @@ bool XMLParser::OpenFile(const std::string& theFileName)
 				mGetCharFunc = &XMLParser::GetUTF16Char;
 
 			p_ungetc(aChar2, mFile);
-			p_ungetc(aChar1, mFile);			
+			p_ungetc(aChar1, mFile);
 		}
 		if (mGetCharFunc == &XMLParser::GetAsciiChar)
 		{
@@ -303,7 +302,7 @@ bool XMLParser::OpenFile(const std::string& theFileName)
 
 				p_ungetc(aChar3, mFile);
 				p_ungetc(aChar2, mFile);
-				p_ungetc(aChar1, mFile);			
+				p_ungetc(aChar1, mFile);
 			}
 		}
 	}
@@ -313,7 +312,7 @@ bool XMLParser::OpenFile(const std::string& theFileName)
 	return true;
 }
 
-void XMLParser::SetStringSource(const std::string& theString)
+void XMLParser::SetStringSource(std::string_view theString)
 {
 	Init();
 
@@ -335,14 +334,14 @@ void XMLParser::SetStringSource(const std::string& theString)
 bool XMLParser::NextElement(XMLElement* theElement)
 {
 	for (;;)
-	{		
+	{
 		theElement->mType = XMLElement::TYPE_NONE;
 		theElement->mSection = mSection;
 		theElement->mValue = "";
-		theElement->mAttributes.clear();			
+		theElement->mAttributes.clear();
 		theElement->mInstruction.erase();
 
-		bool hasSpace = false;	
+		bool hasSpace = false;
 		bool inQuote = false;
 		bool gotEndQuote = false;
 
@@ -352,18 +351,18 @@ bool XMLParser::NextElement(XMLElement* theElement)
 		std::string aAttributeValue;
 
 		std::string aLastAttributeKey;
-		
+
 		for (;;)
 		{
 			// Process character by character
 
 			char c;
 			int aVal;
-			
+
 			if (mBufferedText.size() > 0)
-			{								
+			{
 				c = mBufferedText[mBufferedText.size()-1];
-				mBufferedText.pop_back();				
+				mBufferedText.pop_back();
 
 				aVal = 1;
 			}
@@ -387,7 +386,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 					aVal = 0;
 				}
 			}
-			
+
 			if (aVal == 1)
 			{
 				bool processChar = false;
@@ -402,10 +401,10 @@ bool XMLParser::NextElement(XMLElement* theElement)
 					// Just add text to theElement->mInstruction until we find -->
 
 					std::string* aStrPtr = &theElement->mInstruction;
-					
+
 					*aStrPtr += c;
 
-					int aLen = aStrPtr->length();
+					size_t aLen = aStrPtr->length();
 
 					if ((c == '>') && (aLen >= 3) && ((*aStrPtr)[aLen - 2] == '-') && ((*aStrPtr)[aLen - 3] == '-'))
 					{
@@ -421,10 +420,10 @@ bool XMLParser::NextElement(XMLElement* theElement)
 
 					if ((theElement->mInstruction.length() != 0) || (::isspace((unsigned char)c)))
 						aStrPtr = &theElement->mInstruction;
-					
+
 					*aStrPtr += c;
 
-					int aLen = aStrPtr->length();
+					size_t aLen = aStrPtr->length();
 
 					if ((c == '>') && (aLen >= 2) && ((*aStrPtr)[aLen - 2] == '?'))
 					{
@@ -453,7 +452,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 
 								//OLD: mBufferedText = c + mBufferedText;
 
-								mBufferedText.push_back(c);								
+								mBufferedText.push_back(c);
 								break;
 							}
 
@@ -470,7 +469,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 						else if (c == '>')
 						{
 							if (theElement->mType == XMLElement::TYPE_START)
-							{	
+							{
 								bool insertEnd = false;
 
 								if (aAttributeKey == "/")
@@ -483,7 +482,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 								{
 									// Probably isn't committed yet
 									if (aAttributeKey.length() > 0)
-									{										
+									{
 //										theElement->mAttributes[aLastAttributeKey] = aAttributeValue;
 
 										aAttributeKey = XMLDecodeString(aAttributeKey);
@@ -500,13 +499,13 @@ bool XMLParser::NextElement(XMLElement* theElement)
 									{
 										std::string aVal = theElement->mAttributes[aLastAttributeKey];
 
-										int aLen = aVal.length();
+										size_t aLen = aVal.length();
 
 										if ((aLen > 0) && (aVal[aLen-1] == '/'))
 										{
 											// Its an empty element, fake start and end segments
 //											theElement->mAttributes[aLastAttributeKey] = aVal.substr(0, aLen - 1);
-											
+
 											AddAttribute(theElement, aLastAttributeKey, XMLDecodeString(aVal.substr(0, aLen - 1)));
 
 											insertEnd = true;
@@ -514,7 +513,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 									}
 									else
 									{
-										int aLen = theElement->mValue.length();
+										size_t aLen = theElement->mValue.length();
 
 										if ((aLen > 0) && (theElement->mValue[aLen-1] == '/'))
 										{
@@ -527,15 +526,15 @@ bool XMLParser::NextElement(XMLElement* theElement)
 
 								// Do we want to fake an ending section?
 								if (insertEnd)
-								{									
+								{
 									std::string anAddString = "</" + theElement->mValue + ">";
 
-									int anOldSize = mBufferedText.size();
-									int anAddLength = anAddString.length();
+									size_t anOldSize = mBufferedText.size();
+									size_t anAddLength = anAddString.length();
 
 									mBufferedText.resize(anOldSize + anAddLength);
 
-									for (int i = 0; i < anAddLength; i++)
+									for (size_t i = 0; i < anAddLength; i++)
 										mBufferedText[anOldSize + i] = (char)(anAddString[anAddLength - i - 1]);
 
 									// clear out aAttributeKey, since it contains "/" as its value and will insert
@@ -548,28 +547,28 @@ bool XMLParser::NextElement(XMLElement* theElement)
 								if (mSection.length() != 0)
 									mSection += "/";
 
-								mSection += theElement->mValue;								
+								mSection += theElement->mValue;
 
 								break;
 							}
 							else if (theElement->mType == XMLElement::TYPE_END)
 							{
-								int aLastSlash = mSection.rfind('/');
-								if ((aLastSlash == -1) && (mSection.length() == 0))
+								size_t aLastSlash = mSection.rfind('/');
+								if ((aLastSlash == std::string::npos) && (mSection.length() == 0))
 								{
 									Fail("Unexpected End");
 									return false;
 								}
 
 								std::string aLastSectionName = mSection.substr(aLastSlash + 1);
-								
+
 								if (aLastSectionName != theElement->mValue)
 								{
 									Fail("End '" + theElement->mValue + "' Doesn't Match Start '" + aLastSectionName + "'");
 									return false;
 								}
 
-								if (aLastSlash == -1)
+								if (aLastSlash == std::string::npos)
 									mSection.erase(mSection.begin(), mSection.end());
 								else
 									mSection.erase(mSection.begin() + aLastSlash, mSection.end());
@@ -583,14 +582,14 @@ bool XMLParser::NextElement(XMLElement* theElement)
 							}
 						}
 						else if ((c == '/') && (theElement->mType == XMLElement::TYPE_START) && (theElement->mValue == ""))
-						{					
-							theElement->mType = XMLElement::TYPE_END;					
-						}				
+						{
+							theElement->mType = XMLElement::TYPE_END;
+						}
 						else if ((c == '?') && (theElement->mType == XMLElement::TYPE_START) && (theElement->mValue == ""))
 						{
 							theElement->mType = XMLElement::TYPE_INSTRUCTION;
 						}
-						else if (::isspace((uchar) c))
+						else if (::isspace((uint8_t) c))
 						{
 							if (theElement->mValue != "")
 								hasSpace = true;
@@ -599,7 +598,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 							if ((theElement->mType == XMLElement::TYPE_START) && (theElement->mValue == "!--"))
 								theElement->mType = XMLElement::TYPE_COMMENT;
 						}
-						else if ((uchar) c > 32)
+						else if ((uint8_t) c > 32)
 						{
 							processChar = true;
 						}
@@ -608,7 +607,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 							Fail("Illegal Character");
 							return false;
 						}
-					} 
+					}
 					else
 					{
 						processChar = true;
@@ -644,7 +643,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 									{
 										doingAttribute = true;
 									}
-																
+
 									AttributeVal = false;
 								}
 
@@ -674,8 +673,8 @@ bool XMLParser::NextElement(XMLElement* theElement)
 							}
 
 							if (aStrPtr != nullptr)
-							{								
-								*aStrPtr += c;						
+							{
+								*aStrPtr += c;
 							}
 						}
 						else
@@ -685,7 +684,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 								theElement->mValue += " ";
 								hasSpace = false;
 							}
-							
+
 							theElement->mValue += c;
 						}
 					}
@@ -695,10 +694,10 @@ bool XMLParser::NextElement(XMLElement* theElement)
 			{
 				if (theElement->mType != XMLElement::TYPE_NONE)
 					Fail("Unexpected End of File");
-					
+
 				return false;
-			}			
-		}		
+			}
+		}
 
 		if (aAttributeKey.length() > 0)
 		{
@@ -709,7 +708,7 @@ bool XMLParser::NextElement(XMLElement* theElement)
 			AddAttribute(theElement, aAttributeKey, aAttributeValue);
 		}
 
-		theElement->mValue = XMLDecodeString(theElement->mValue);				
+		theElement->mValue = XMLDecodeString(theElement->mValue);
 
 		// Ignore comments
 		if ((theElement->mType != XMLElement::TYPE_COMMENT) || mAllowComments)

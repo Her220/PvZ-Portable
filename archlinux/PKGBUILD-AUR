@@ -11,13 +11,12 @@ depends=(
     glibc
     libgcc
     libjpeg-turbo
-    libogg
     libopenmpt
     libpng
     libstdc++
-    libvorbis
-    mpg123
-    sdl2-compat
+    sdl3
+    sdl3_mixer
+    zlib
 )
 makedepends=(
     cmake
@@ -39,7 +38,7 @@ pkgver() {
 }
 
 build() {
-    cmake -B build -S "${pkgname}" \
+    cmake -G Ninja -B build -S "${pkgname}" \
         -DCMAKE_BUILD_TYPE='Release' \
         -DCMAKE_INSTALL_PREFIX='/usr'
     cmake --build build

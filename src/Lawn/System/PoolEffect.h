@@ -19,20 +19,16 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __POOLEFFECT_H__
-#define __POOLEFFECT_H__
+#ifndef PVZP_LAWN_SYSTEM_POOLEFFECT_H
+#define PVZP_LAWN_SYSTEM_POOLEFFECT_H
 
 #include <memory>
 #include <vector>
-#include "../../ConstEnums.h"
-
-constexpr const int CAUSTIC_IMAGE_WIDTH = 128;
-constexpr const int CAUSTIC_IMAGE_HEIGHT = 64;
+#include "graphics/MemoryImage.h"
 
 namespace Sexy
 {
-	class MemoryImage;
-	class Graphics;
+class Graphics;
 };
 
 class LawnApp;

@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __INSETS_H__
-#define __INSETS_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_WIDGET_INSETS_H
+#define PVZP_SEXYAPPFRAMEWORK_WIDGET_INSETS_H
 
 namespace Sexy
 {
@@ -39,9 +39,9 @@ public:
 public:
 	Insets();
 	Insets(int theLeft, int theTop, int theRight, int theBottom);
-	// Insets(const Insets& theInsets);			
+	// Insets(const Insets& theInsets);
 };
 
 }
 
-#endif //__INSETS_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_WIDGET_INSETS_H

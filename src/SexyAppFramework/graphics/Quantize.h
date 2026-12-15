@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,16 +22,16 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __QUANTIZE_H__
-#define __QUANTIZE_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_GRAPHICS_QUANTIZE_H
+#define PVZP_SEXYAPPFRAMEWORK_GRAPHICS_QUANTIZE_H
 
 #include "Common.h"
 
 namespace Sexy
 {
 
-bool Quantize8Bit(const uint32_t* theSrcBits, int theWidth, int theHeight, uchar* theDestColorIndices, uint32_t* theDestColorTable);
+bool Quantize8Bit(const uint32_t* theSrcBits, int theWidth, int theHeight, uint8_t* theDestColorIndices, uint32_t* theDestColorTable);
 
 }
 
-#endif //__QUANTIZE_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_GRAPHICS_QUANTIZE_H

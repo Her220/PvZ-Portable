@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -39,7 +39,7 @@ SharedImageRef::SharedImageRef(const SharedImageRef& theSharedImageRef)
 	mSharedImage = theSharedImageRef.mSharedImage;
 	if (mSharedImage != nullptr)
 		mSharedImage->mRefCount++;
-	mUnsharedImage = theSharedImageRef.mUnsharedImage;	
+	mUnsharedImage = theSharedImageRef.mUnsharedImage;
 	mOwnsUnshared = false;
 }
 
@@ -66,10 +66,11 @@ SharedImageRef::~SharedImageRef()
 }
 
 void SharedImageRef::Release()
-{	
+{
 	if (mOwnsUnshared)
 		delete mUnsharedImage;
 	mUnsharedImage = nullptr;
+	mOwnsUnshared = false;
 	if (mSharedImage != nullptr)
 	{
 		if (--mSharedImage->mRefCount == 0)
@@ -80,25 +81,36 @@ void SharedImageRef::Release()
 
 SharedImageRef& SharedImageRef::operator=(const SharedImageRef& theSharedImageRef)
 {
+	if (this == &theSharedImageRef)
+		return *this;
+
 	Release();
 	mSharedImage = theSharedImageRef.mSharedImage;
 	if (mSharedImage != nullptr)
 		mSharedImage->mRefCount++;
+	mUnsharedImage = theSharedImageRef.mUnsharedImage;
 	return *this;
 }
 
 SharedImageRef&	SharedImageRef::operator=(SharedImage* theSharedImage)
 {
+	if (mSharedImage == theSharedImage && mUnsharedImage == nullptr)
+		return *this;
+
 	Release();
 	mSharedImage = theSharedImage;
-	mSharedImage->mRefCount++;
+	if (mSharedImage != nullptr)
+		mSharedImage->mRefCount++;
 	return *this;
 }
 
 SharedImageRef& SharedImageRef::operator=(MemoryImage* theUnsharedImage)
 {
+	if (mUnsharedImage == theUnsharedImage && mSharedImage == nullptr)
+		return *this;
+
 	Release();
-	mUnsharedImage = theUnsharedImage;	
+	mUnsharedImage = theUnsharedImage;
 	return *this;
 }
 
@@ -109,7 +121,7 @@ MemoryImage* SharedImageRef::operator->()
 
 
 SharedImageRef::operator Image*()
-{	
+{
 	return (MemoryImage*) *this;
 }
 

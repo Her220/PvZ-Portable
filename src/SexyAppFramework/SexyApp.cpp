@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -24,9 +24,12 @@
 
 #include "SexyApp.h"
 
+#include <SDL3/SDL.h>
 #include <time.h>
-#include <sys/stat.h>
-#include <fstream>
+#include <cstdio>
+#include <format>
+#include <string_view>
+#include "misc/Log.h"
 
 using namespace Sexy;
 
@@ -55,7 +58,7 @@ SexyApp::SexyApp()
 	gSexyApp = this;
 
 	mDemoPrefix = "pvzp";
-	mDemoFileName = mDemoPrefix + ".dmo";	
+	mDemoFileName = mDemoPrefix + ".dmo";
 	mCompanyName = "Community";
 
 	mBuildNum = 0;
@@ -75,38 +78,29 @@ void SexyApp::WriteToRegistry()
 	SexyAppBase::WriteToRegistry();
 }
 
-void SexyApp::HandleCmdLineParam(const std::string& theParamName, const std::string& theParamValue)
+void SexyApp::HandleCmdLineParam(std::string_view theParamName, std::string_view theParamValue)
 {
 	if (theParamName == "-version")
 	{
 		// Just print version info and then quit
-		
-		std::string aVersionString = 
-			"Product: " + mProdName + "\n" +
-			"Version: " + mProductVersion + "\n" +
-			"Build Num: " + StrFormat("%d", mBuildNum) + "\n" +
-			"Build Date: " + mBuildDate + "\n" +
-			CLI_LICENSE_SUMMARY;
 
-		Sexy::PrintF("%s\n", aVersionString.c_str());
+		const std::string aVersionString = std::format(
+			"Product: {}\n"
+			"Version: {}\n"
+			"Build Num: {}\n"
+			"Commit Date: {}\n"
+			"{}",
+			mProdName, mProductVersion, mBuildNum, mCommitDate, CLI_LICENSE_SUMMARY);
+		std::printf("%s\n", aVersionString.c_str());
 		DoExit(0);
 	}
 	else if (theParamName == "-license" || theParamName == "-copyright")
 	{
-		Sexy::PrintF("%s", CLI_LICENSE_NOTICE);
+		std::printf("%s", CLI_LICENSE_NOTICE);
 		DoExit(0);
 	}
 	else
 		SexyAppBase::HandleCmdLineParam(theParamName, theParamValue);
-}
-
-std::string SexyApp::GetGameSEHInfo()
-{
-	std::string anInfoString = SexyAppBase::GetGameSEHInfo() + 
-		"Build Num: " + StrFormat("%d", mBuildNum) + "\r\n" +
-		"Build Date: " + mBuildDate + "\r\n";
-
-	return anInfoString;
 }
 
 void SexyApp::PreDisplayHook()
@@ -120,8 +114,8 @@ void SexyApp::InitPropertiesHook()
 	LoadProperties("properties/partner.xml", false, checkSig);
 
 	mProdName = GetString("ProdName", mProdName);
-#if !defined(__IPHONEOS__) && (!defined(__ANDROID__) || defined(__TERMUX__)) && !defined(__SWITCH__) && !defined(__3DS__) && !defined(__EMSCRIPTEN__)
-	mIsWindowed = GetBoolean("DefaultWindowed", mIsWindowed);	
+#if !defined(SDL_PLATFORM_IOS) && (!defined(__ANDROID__) || defined(__TERMUX__)) && !defined(__SWITCH__) && !defined(__EMSCRIPTEN__)
+	mIsWindowed = GetBoolean("DefaultWindowed", mIsWindowed);
 #endif
 
 	std::string aNewTitle = GetString("Title", "");
@@ -131,9 +125,9 @@ void SexyApp::InitPropertiesHook()
 
 void SexyApp::Init()
 {
-	Sexy::PrintF("Product: %s\n", mProdName.c_str());
-	Sexy::PrintF("BuildNum: %d\n", mBuildNum);
-	Sexy::PrintF("BuildDate: %s\n", mBuildDate.c_str());
+	Sexy::LogInfoLn("Product: {}", mProdName);
+	Sexy::LogInfoLn("BuildNum: {}", mBuildNum);
+	Sexy::LogInfoLn("CommitDate: {}", mCommitDate);
 
 	SexyAppBase::Init();
 }

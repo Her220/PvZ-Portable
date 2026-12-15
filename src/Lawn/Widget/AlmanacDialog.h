@@ -19,13 +19,15 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __ALMANACDIALOG_H__
-#define __ALMANACDIALOG_H__
+#ifndef PVZP_LAWN_WIDGET_ALMANACDIALOG_H
+#define PVZP_LAWN_WIDGET_ALMANACDIALOG_H
 
 #include "LawnDialog.h"
+#include <array>
+#include <memory>
 
-#define NUM_ALMANAC_SEEDS 49
-#define NUM_ALMANAC_ZOMBIES 26
+constexpr const int NUM_ALMANAC_SEEDS = 49;
+constexpr const int NUM_ALMANAC_ZOMBIES = 26;
 
 constexpr const float			ALMANAC_PLANT_POSITION_X		= 578.0f;
 constexpr const float			ALMANAC_PLANT_POSITION_Y		= 140.0f;
@@ -54,18 +56,18 @@ private:
 
 public:
 	LawnApp*					mApp;
-	GameButton*					mCloseButton;
-	GameButton*					mIndexButton;
-	GameButton*					mPlantButton;
-	GameButton*					mZombieButton;
+	std::unique_ptr<GameButton>	mCloseButton;
+	std::unique_ptr<GameButton>	mIndexButton;
+	std::unique_ptr<GameButton>	mPlantButton;
+	std::unique_ptr<GameButton>	mZombieButton;
 	AlmanacPage					mOpenPage;
 	Reanimation*				mReanim[4];
 	SeedType					mSelectedSeed;
 	ZombieType					mSelectedZombie;
-	Plant*						mPlant;
-	Zombie*						mZombie;
-	Zombie*						mZombiePerfTest[400];
-	
+	std::unique_ptr<Plant>		mPlant;
+	std::unique_ptr<Zombie>		mZombie;
+	std::array<std::unique_ptr<Zombie>, 400>	mZombiePerfTest;
+
 public:
 	AlmanacDialog(LawnApp* theApp);
 	~AlmanacDialog() override;
@@ -82,22 +84,23 @@ public:
 	void						Draw(Graphics* g) override;
 	void						GetSeedPosition(SeedType theSeedType, int& x, int& y);
 	SeedType					SeedHitTest(int x, int y);
-	/*inline*/ bool				ZombieHasSilhouette(ZombieType theZombieType);
+	bool				ZombieHasSilhouette(ZombieType theZombieType);
 	bool						ZombieIsShown(ZombieType theZombieType);
 	bool						ZombieHasDescription(ZombieType theZombieType);
 	void						GetZombiePosition(ZombieType theZombieType, int& x, int& y);
 	ZombieType					ZombieHitTest(int x, int y);
 	void						MouseUp(int x, int y, int theClickCount) override;
 	void						MouseDown(int x, int y, int theClickCount) override;
+	void						KeyDown(KeyCode theKey) override;
 //	virtual void				KeyChar(char theChar);
 
 	static ZombieType			GetZombieType(int theIndex);
-	/*inline*/ void				ShowPlant(SeedType theSeedType);
-	/*inline*/ void				ShowZombie(ZombieType theZombieType);
+	void				ShowPlant(SeedType theSeedType);
+	void				ShowZombie(ZombieType theZombieType);
 };
 extern bool gZombieDefeated[NUM_ZOMBIE_TYPES];
 
-/*inline*/ void					AlmanacInitForPlayer();
-/*inline*/ void					AlmanacPlayerDefeatedZombie(ZombieType theZombieType);
+void					AlmanacInitForPlayer();
+void					AlmanacPlayerDefeatedZombie(ZombieType theZombieType);
 
 #endif

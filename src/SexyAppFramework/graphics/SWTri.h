@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,15 +22,16 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#pragma once
-
-#include "Color.h"
-#include "MemoryImage.h"
+#ifndef PVZP_SEXYAPPFRAMEWORK_GRAPHICS_SWTRI_H
+#define PVZP_SEXYAPPFRAMEWORK_GRAPHICS_SWTRI_H
+#include <cstdint>
 #include "misc/Rect.h"
-#include "misc/SexyMatrix.h"
 
 namespace Sexy
 {
+
+class Color;
+class MemoryImage;
 
 class SWHelper
 {
@@ -53,10 +54,8 @@ public:
 	struct	SWTextureInfo
 	{
 		const unsigned int *	pTexture;
-		unsigned int		vShift, uMask, vMask;
 		int pitch;
 		unsigned int endpos;
-		int height;
 	};
 	struct	SWDiffuse
 	{
@@ -205,3 +204,5 @@ extern void DrawTriangle_0555_TEX1_TALPHA1_MOD1_GLOB1_BLEND0(SWHelper::SWVertex 
 extern void DrawTriangle_0555_TEX1_TALPHA1_MOD1_GLOB1_BLEND1(SWHelper::SWVertex * pVerts, void * pFrameBuffer, const unsigned int bytepitch, const SWHelper::SWTextureInfo * textureInfo, SWHelper::SWDiffuse & globalDiffuse);
 
 } // namespace Sexy
+
+#endif

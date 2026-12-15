@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,10 +22,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __SEXYAPPBASE_H__
-#define __SEXYAPPBASE_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_SEXYAPPBASE_H
+#define PVZP_SEXYAPPFRAMEWORK_SEXYAPPBASE_H
 
 #include "Common.h"
+#include <SDL3/SDL.h>
 #include "misc/Rect.h"
 #include "graphics/Color.h"
 #include "widget/ButtonListener.h"
@@ -33,16 +34,18 @@
 #include "misc/Buffer.h"
 #include <mutex>
 #include <thread>
+#include <time.h>
 #include <set>
+#include <string_view>
 #include "graphics/SharedImage.h"
 #include "misc/Ratio.h"
 #include <atomic>
-
-struct SDL_Cursor;
+#include <memory>
+#include <type_traits>
 
 namespace ImageLib
 {
-	class Image;
+class Image;
 };
 
 namespace Sexy
@@ -54,9 +57,9 @@ class Image;
 class GLImage;
 class Widget;
 class SoundManager;
+class _Font;
 class MusicInterface;
 class MemoryImage;
-class HTTPTransfer;
 class Dialog;
 
 class ResourceManager;
@@ -73,13 +76,13 @@ typedef std::list<WidgetSafeDeleteInfo> WidgetSafeDeleteList;
 typedef std::set<MemoryImage*> MemoryImageSet;
 typedef std::map<int, Dialog*> DialogMap;
 typedef std::list<Dialog*> DialogList;
-//typedef std::list<MSG> WindowsMessageList;
-//typedef std::basic_string<TCHAR> tstring; // string of TCHARs
 
-typedef std::map<std::string, bool> StringBoolMap;
-typedef std::map<std::string, int> StringIntMap;
-typedef std::map<std::string, double> StringDoubleMap;
-typedef std::map<std::string, std::vector<std::string>> StringStringVectorMap;
+typedef std::map<std::string, bool, std::less<>> StringBoolMap;
+typedef std::map<std::string, int, std::less<>> StringIntMap;
+typedef std::map<std::string, double, std::less<>> StringDoubleMap;
+typedef std::map<std::string, std::vector<std::string>, std::less<>> StringStringVectorMap;
+using SDLWindowPtr = std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)>;
+using SDLGLContextPtr = std::unique_ptr<std::remove_pointer_t<SDL_GLContext>, decltype(&SDL_GL_DestroyContext)>;
 
 enum
 {
@@ -92,7 +95,7 @@ enum
 	CURSOR_SIZENESW,
 	CURSOR_SIZENS,
 	CURSOR_SIZENWSE,
-	CURSOR_SIZEWE,	
+	CURSOR_SIZEWE,
 	CURSOR_WAIT,
 	CURSOR_NONE,
 	CURSOR_CUSTOM,
@@ -101,7 +104,7 @@ enum
 
 enum
 {
-	DEMO_MOUSE_POSITION,	
+	DEMO_MOUSE_POSITION,
 	DEMO_ACTIVATE_APP,
 	DEMO_SIZE,
 	DEMO_KEY_DOWN,
@@ -111,27 +114,14 @@ enum
 	DEMO_MOUSE_ENTER,
 	DEMO_MOUSE_EXIT,
 	DEMO_LOADING_COMPLETE,
-	DEMO_REGISTRY_GETSUBKEYS,
 	DEMO_REGISTRY_READ,
 	DEMO_REGISTRY_WRITE,
-	DEMO_REGISTRY_ERASE,	
 	DEMO_FILE_EXISTS,
 	DEMO_FILE_READ,
 	DEMO_FILE_WRITE,
-	DEMO_HTTP_RESULT,
-	DEMO_SYNC,
-	DEMO_ASSERT_STRING_EQUAL,
-	DEMO_ASSERT_INT_EQUAL,
 	DEMO_MOUSE_WHEEL,
-	DEMO_HANDLE_COMPLETE,
-	DEMO_VIDEO_DATA,
+	DEMO_KEY_TEXT,
 	DEMO_IDLE = 31
-};
-
-enum {
-	FPS_ShowFPS,
-	FPS_ShowCoords,
-	Num_FPS_Types
 };
 
 enum
@@ -145,12 +135,17 @@ enum
 class SexyAppBase : public ButtonListener, public DialogListener
 {
 public:
-	void*					mWindow;
-	void*					mContext;
-	void*					mSurface; // for EGL
+#ifdef __SWITCH__
+	void*					mWindow = nullptr;
+	void*					mContext = nullptr;
+#else
+	SDLWindowPtr			mWindow{nullptr, &SDL_DestroyWindow};
+	SDLGLContextPtr			mContext{nullptr, &SDL_GL_DestroyContext};
+#endif
+	void*					mSurface = nullptr; // for EGL
 
 	uint32_t				mRandSeed;
-		
+
 	std::string				mCompanyName;
 	std::string				mFullCompanyName;
 	std::string				mProdName;
@@ -158,7 +153,7 @@ public:
 	std::string				mRegKey;
 	std::string				mResourceDir;
 	std::string				mCustomSaveDir;
-	
+
 	int						mRelaxUpdateBacklogCount; // app doesn't try to catch up for this many frames
 	int						mPreferredX;
 	int						mPreferredY;
@@ -181,117 +176,103 @@ public:
 
 	bool					mOnlyAllowOneCopyToRun;
 	unsigned int			mNotifyGameMessage;
-	std::mutex				mCritSect;	
-	uchar					mAdd8BitMaxTable[512];
-	WidgetManager*			mWidgetManager;
+	uint8_t					mAdd8BitMaxTable[512];
+	std::unique_ptr<WidgetManager>	mWidgetManager;
 	DialogMap				mDialogMap;
 	DialogList				mDialogList;
 	std::thread::id			mPrimaryThreadId;
+	std::thread				mLoadingThread;
 	bool					mSEHOccured;
-	bool					mShutdown;
+	std::atomic<bool>		mShutdown;
 	bool					mExitToTop;
 	bool					mIsWindowed;
-	bool					mIsPhysWindowed;
 	bool					mFullScreenWindow; // uses ChangeDisplaySettings to run fullscreen with mIsWindowed true
 	bool					mForceFullscreen;
-	bool					mForceWindowed;	
-	bool					mInitialized;	
+	bool					mForceWindowed;
+	bool					mInitialized;
 	bool					mProcessInTimer;
 	uint32_t				mTimeLoaded;
 	bool					mIsScreenSaver;
 	bool					mAllowMonitorPowersave;
-	bool					mNoDefer;	
-	bool					mFullScreenPageFlip;	
+	bool					mFullScreenPageFlip;
 	bool					mTabletPC;
-	GLInterface*			mGLInterface;
+	MemoryImageSet			mMemoryImageSet; // must outlive mGLInterface: ~GLImage -> RemoveMemoryImage()
+	std::unique_ptr<GLInterface>	mGLInterface;
 	bool					mAlphaDisabled;
-	MusicInterface*			mMusicInterface;	
+	std::unique_ptr<SoundManager>	mSoundManager; // mMusicInterface must be destroyed before this
+	std::unique_ptr<MusicInterface>	mMusicInterface;
 	bool					mReadFromRegistry;
 	std::string				mRegisterLink;
-	std::string				mProductVersion;	
+	std::string				mProductVersion;
 	Image*					mCursorImages[NUM_CURSORS];
 	bool					mIsOpeningURL;
 	bool					mShutdownOnURLOpen;
 	std::string				mOpeningURL;
 	uint32_t				mOpeningURLTime;
 	uint32_t				mLastTimerTime;
-	uint32_t				mLastBigDelayTime;	
+	uint32_t				mLastBigDelayTime;
 	double					mUnmutedMusicVolume;
-	double					mUnmutedSfxVolume;	
+	double					mUnmutedSfxVolume;
 	int						mMuteCount;
 	int						mAutoMuteCount;
-	bool					mDemoMute;
 	bool					mMuteOnLostFocus;
-	MemoryImageSet			mMemoryImageSet;
 	SharedImageMap			mSharedImageMap;
 	std::atomic<bool>		mCleanupSharedImages;
-	
+
 	int						mNonDrawCount;
 	int						mFrameTime;
 
 	bool					mIsDrawing;
-	bool					mLastDrawWasEmpty;
 	bool					mHasPendingDraw;
-	double					mPendingUpdatesAcc;
 	double					mUpdateFTimeAcc;
-	time_t					mLastTimeCheck;
-	time_t					mLastTime;
+	uint32_t				mLastTimeCheck;
+	uint32_t				mLastTime;
 	uint32_t				mLastUserInputTick;
 
-	int						mSleepCount;
-	int						mDrawCount;
-	int						mUpdateCount;
+	uint32_t				mSleepCount;
+	uint32_t				mDrawCount;
+	uint32_t				mUpdateCount;
+	uint32_t				mStartTick;
 	int						mUpdateAppState;
 	int						mUpdateAppDepth;
-	double					mUpdateMultiplier;		
+	double					mUpdateMultiplier;
 	bool					mPaused;
-	int						mFastForwardToUpdateNum;
-	bool					mFastForwardToMarker;
-	bool					mFastForwardStep;
 	uint32_t				mLastDrawTick;
 	uint32_t				mNextDrawTick;
-	int						mStepMode;  // 0 = off, 1 = step, 2 = waiting for step
 
 	int						mCursorNum;
 	SDL_Cursor*				mSysCursors[NUM_CURSORS];
 	SDL_Cursor*				mCustomCursor;
 	Image*					mCustomCursorImage;
 	int						mCustomCursorImageNum;
-	SoundManager*			mSoundManager;
+	std::atomic<_Font*>		mDefaultFont = nullptr; // app-injected fallback for widgets without an explicit font
 	WidgetSafeDeleteList	mSafeDeleteList;
-	bool					mMouseIn;	
+	bool					mMouseIn;
 	bool					mRunning;
 	bool					mActive;
 	bool					mMinimized;
 	bool					mPhysMinimized;
 	bool					mIsDisabled;
 	bool					mHasFocus;
-	int						mDrawTime;
-	uint32_t				mFPSStartTick;
-	int						mFPSFlipCount;
-	int						mFPSDirtyCount;
-	int						mFPSTime;
-	int						mFPSCount;
-	bool					mShowFPS;
-	int						mShowFPSMode;
-	int						mScreenBltTime;
+	uint64_t				mDrawTime;
+	uint32_t				mScreenBltTime;
 	bool					mAutoStartLoadingThread;
-	bool					mLoadingThreadStarted;
-	bool					mLoadingThreadCompleted;
+	std::atomic<bool>		mLoadingThreadStarted;
+	std::atomic<bool>		mLoadingThreadCompleted;
 	bool					mLoaded;
 	bool					mYieldMainThread;
-	bool					mLoadingFailed;
+	std::atomic<bool>		mLoadingFailed;
 	bool					mCursorThreadRunning;
-	bool					mSysCursor;	
+	bool					mSysCursor;
 	bool					mCustomCursorsEnabled;
-	bool					mCustomCursorDirty;	
+	bool					mCustomCursorDirty;
 	bool					mLastShutdownWasGraceful;
 	bool					mIsWideWindow;
 	bool					mWriteToSexyCache;
 	bool					mSexyCacheBuffers;
 
-	int						mNumLoadingThreadTasks;
-	int						mCompletedLoadingThreadTasks;
+	std::atomic<int>		mNumLoadingThreadTasks;
+	std::atomic<int>		mCompletedLoadingThreadTasks;
 
 	// For recording/playback of program control
 	bool					mRecordingDemoBuffer;
@@ -299,36 +280,32 @@ public:
 	bool					mManualShutdown;
 	std::string				mDemoPrefix;
 	std::string				mDemoFileName;
+	bool					mHasCustomDemoFile; // an explicit file argument overrides automatic demo file selection
+	uint32_t				mDemoRecordFileLimit;
+	size_t					mDemoPlayIndex; // -playnum: index into the timestamp/name-ordered recording list
+	double					mDemoPlaySpeed; // -playspeed: demo playback speed multiplier; 0 runs uncapped
+	uint32_t				mDemoLastDrawTick;
 	Buffer					mDemoBuffer;
-	int						mDemoLength;
 	int						mLastDemoMouseX;
 	int						mLastDemoMouseY;
-	int						mLastDemoUpdateCnt;
+	uint32_t				mLastDemoUpdateCnt;
+	uint64_t				mDemoStartTime; // wall clock at session start, base of the demo-synced clock
+	int32_t					mDemoTimeZoneOffset; // recorder's local time minus UTC in seconds, for demo-synced local time
 	bool					mDemoNeedsCommand;
 	bool					mDemoIsShortCmd;
 	int						mDemoCmdNum;
-	int						mDemoCmdOrder;
 	int						mDemoCmdBitPos;
+	uint32_t				mDemoCmdUpdateCnt; // update tick before the current command header was read
+	uint32_t				mDemoQueuedSince; // tick when a game-logic-owned command was queued
+	bool					mDemoCommandQueued;
 	bool					mDemoLoadingComplete;
-
-	typedef std::pair<std::string, int> DemoMarker;
-	typedef std::list<DemoMarker> DemoMarkerList;
-	DemoMarkerList			mDemoMarkerList;
 
 	bool					mDebugKeysEnabled;
 	bool					mEnableMaximizeButton;
 	bool					mCtrlDown;
 	bool					mAltDown;
 	bool					mAllowAltEnter;
-	
-	int						mSyncRefreshRate;
-	bool					mVSyncUpdates;
-	bool					mVSyncBroken;
-	int						mVSyncBrokenCount;
-	uint32_t				mVSyncBrokenTestStartTick;
-	uint32_t				mVSyncBrokenTestUpdates;
-	bool					mWaitForVSync;
-	bool					mSoftVSyncWait;
+
 	bool					mUserChanged3DSetting;
 	bool					mAutoEnable3D;
 	bool					mTest3D;
@@ -340,57 +317,81 @@ public:
 	bool					mEnableWindowAspect;
 	Ratio					mWindowAspect;
 
-	std::map<std::string, std::string>	mStringProperties;
+	std::map<std::string, std::string, std::less<>>	mStringProperties;
 	StringBoolMap			mBoolProperties;
 	StringIntMap			mIntProperties;
 	StringDoubleMap			mDoubleProperties;
 	StringStringVectorMap	mStringVectorProperties;
-	ResourceManager*		mResourceManager;
+	std::unique_ptr<ResourceManager>	mResourceManager;
 
-protected:	
+protected:
 	void					RehupFocus();
 	void					ClearKeysDown();
-	bool					ProcessDeferredMessages(bool singleMessage);
+	bool					ProcessDeferredMessages();
 	void					UpdateFTimeAcc();
-	virtual bool			Process(bool allowSleep = true);		
+	virtual bool			Process(bool allowSleep = true);
 	virtual void			UpdateFrames();
 	virtual bool			DoUpdateFrames();
-	virtual void			DoUpdateFramesF(float theFrac);
 	virtual void			MakeWindow();
 	virtual void			EnforceCursor();
 	void					ResetCustomCursorCache();
 	virtual void			ReInitImages();
-	virtual void			DeleteNativeImageData();	
+	virtual void			DeleteNativeImageData();
 	virtual void			DeleteExtraImageData();
-	
-	// Loading thread methods	
+
+	// Loading thread methods
 	virtual void			LoadingThreadCompleted();
-	static void				LoadingThreadProcStub(SexyAppBase *theArg);	
+	static void				LoadingThreadProcStub(SexyAppBase *theArg);
 
 	// Cursor thread methods
 	void					CursorThreadProc();
 	static void				CursorThreadProcStub(void *theArg);
 	void					StartCursorThread();
-	
-	void					WaitForLoadingThread();				
+
+	void					WaitForLoadingThread();
 	void					ProcessSafeDeleteList();
 #ifdef __EMSCRIPTEN__
 	static void				EmscriptenMainLoopCallback();
+	void					EmscriptenNotifyExit();
 #endif
-	void					RestoreScreenResolution();
 	void					DoExit(int theCode);
 
-	void					ShowMemoryUsage();			
+	void					ShowMemoryUsage();
 
 	// Registry helpers
-	bool					RegistryRead(const std::string& theValueName, uint32_t* theType, uchar* theValue, uint32_t* theLength);
-	bool					RegistryReadKey(const std::string& theValueName, uint32_t* theType, uchar* theValue, uint32_t* theLength);
-	bool					RegistryWrite(const std::string& theValueName, uint32_t theType, const uchar* theValue, uint32_t theLength);
+	bool					RegistryRead(const std::string& theValueName, uint32_t* theType, uint8_t* theValue, uint32_t* theLength);
+	bool					RegistryReadKey(const std::string& theValueName, uint32_t* theType, uint8_t* theValue, uint32_t* theLength);
+	bool					RegistryWrite(const std::string& theValueName, uint32_t theType, const uint8_t* theValue, uint32_t theLength);
 
-	// Demo recording helpers	
+	// Demo recording helpers
 	void					ProcessDemo();
+	inline bool				IsOnPrimaryThread() const { return std::this_thread::get_id() == mPrimaryThreadId; } // demo-synced IO is primary-thread only
 
 public:
+	// True while recording or playing back a demo session
+	inline bool				IsInDemoMode() const { return mRecordingDemoBuffer || mPlayingDemoBuffer; }
+
+	// Demo-synced wall clock: real time normally; session start time advanced by update ticks during demo record/playback
+	inline time_t			GetNowTime() const
+	{
+		if (IsInDemoMode())
+			return static_cast<time_t>(mDemoStartTime) + mUpdateCount / 100;
+		return time(nullptr);
+	}
+
+	// Demo-synced local time: localtime normally; during demo sessions the recorder's timezone is applied via UTC offset
+	inline tm				GetLocalTime(time_t theTime) const
+	{
+		if (IsInDemoMode())
+		{
+			time_t aShifted = theTime + static_cast<time_t>(mDemoTimeZoneOffset);
+			if (aShifted < 0) // MSVC/UCRT gmtime rejects pre-epoch times
+				aShifted = 0; // clamp to no earlier than 1970-01-01
+			return *gmtime(&aShifted);
+		}
+		return *localtime(&theTime);
+	}
+
 	SexyAppBase();
 	virtual ~SexyAppBase();
 
@@ -411,26 +412,25 @@ public:
 	virtual int				MsgBox(const std::string &theText, const std::string &theTitle = "Message", int theFlags = 0);
 	virtual void			Popup(const std::string& theString);
 	virtual void			LogScreenSaverError(const std::string &theError);
-	virtual void			SafeDeleteWidget(Widget* theWidget);	
+	virtual void			SafeDeleteWidget(Widget* theWidget);
 
 	virtual void			URLOpenFailed(const std::string& theURL);
 	virtual void			URLOpenSucceeded(const std::string& theURL);
-	virtual bool			OpenURL(const std::string& theURL, bool shutdownOnOpen = false);	
-	virtual std::string		GetProductVersion(const std::string& thePath);	
+	virtual bool			OpenURL(const std::string& theURL, bool shutdownOnOpen = false);
+	virtual std::string		GetProductVersion(const std::string& thePath);
 
 	virtual void			SEHOccured();
-	virtual std::string		GetGameSEHInfo();
 	virtual void			GetSEHWebParams(DefinesMap* theDefinesMap);
-	virtual void			Shutdown();	
+	virtual void			Shutdown();
 
 	virtual void			DoParseCmdLine();
 	void					SetArgs(int argc, char** argv);
-	virtual void			ParseCmdLine(const std::string& theCmdLine);
-	virtual void			HandleCmdLineParam(const std::string& theParamName, const std::string& theParamValue);
+	virtual void			HandleCmdLineParam(std::string_view theParamName, std::string_view theParamValue);
 	virtual void			HandleNotifyGameMessage(int theType); // for HWND_BROADCAST of mNotifyGameMessage (0-1000 are reserved for SexyAppBase for theType)
-	virtual void			HandleGameAlreadyRunning(); 
+	virtual void			HandleGameAlreadyRunning();
 
-	virtual void			Start();	
+	virtual void			Start();
+	void					LogPerfStats();
 	virtual void			Init();
 	virtual void			PreGLInterfaceInitHook();
 	virtual void			PostGLInterfaceInitHook();
@@ -445,24 +445,25 @@ public:
 
 	virtual void			SetMasterVolume(double theVolume);
 	virtual void			SetMusicVolume(double theVolume);
-	virtual void			SetSfxVolume(double theVolume);	
+	virtual void			SetSfxVolume(double theVolume);
 	virtual void			Mute(bool autoMute = false);
 	virtual void			Unmute(bool autoMute = false);
 
 	void					StartLoadingThread();
-	virtual double			GetLoadingThreadProgress();	
+	virtual double			GetLoadingThreadProgress();
 
 	void					CopyToClipboard(const std::string& theString);
 	std::string				GetClipboard();
 
 	void					SetCursor(int theCursorNum);
 	int						GetCursor();
-	void					EnableCustomCursors(bool enabled);	
-	virtual GLImage*		GetImage(const std::string& theFileName, bool commitBits = true);	
+	void					EnableCustomCursors(bool enabled);
+	virtual GLImage*		GetImage(const std::string& theFileName, bool commitBits = true, uint32_t theAlphaComposeColor = 0xFFFFFF);
 	virtual SharedImageRef	SetSharedImage(const std::string& theFileName, const std::string& theVariant, GLImage* theImage, bool* isNew);
-	virtual SharedImageRef	GetSharedImage(const std::string& theFileName, const std::string& theVariant = "", bool* isNew = nullptr);
+	virtual SharedImageRef	GetSharedImage(const std::string& theFileName, const std::string& theVariant = "", bool* isNew = nullptr, uint32_t theAlphaComposeColor = 0xFFFFFF);
 
 	void					CleanSharedImages();
+	void					DiscardReloadableImageBits();
 	void					PrecacheAdditive(MemoryImage* theImage);
 	void					PrecacheAlpha(MemoryImage* theImage);
 	void					PrecacheNative(MemoryImage* theImage);
@@ -488,7 +489,7 @@ public:
 	virtual void			SwitchScreenMode(bool wantWindowed);
 	virtual void			SwitchScreenMode(bool wantWindowed, bool is3d, bool force = false);
 	virtual void			SetAlphaDisabled(bool isDisabled);
-	
+
 	virtual Dialog*			DoDialog(int theDialogId, bool isModal, const std::string& theDialogHeader, const std::string& theDialogLines, const std::string& theDialogFooter, int theButtonMode);
 	virtual Dialog*			GetDialog(int theDialogId);
 	virtual void			AddDialog(int theDialogId, Dialog* theDialog);
@@ -498,27 +499,25 @@ public:
 	virtual bool			KillDialog(Dialog* theDialog);
 	virtual int				GetDialogCount();
 	virtual void			ModalOpen();
-	virtual void			ModalClose();	
+	virtual void			ModalClose();
 	void					DialogButtonPress(int theDialogId, int theButtonId) override;
 	void					DialogButtonDepress(int theDialogId, int theButtonId) override;
 
 	virtual void			GotFocus();
 	virtual void			LostFocus();
 	virtual bool			DebugKeyDown(int theKey);
-//	virtual bool			DebugKeyDownAsync(int theKey, bool ctrlDown, bool altDown);
 	virtual void			CloseRequestAsync();
 	void					InitInput();
 	bool					StartTextInput(std::string& theInput); // set theInput and return true if using soft keyboard capability and user pressed OK (e.g. Switch libnx swkbd)
 	void					StopTextInput();
-	bool					Is3DAccelerated();
+	void					SetTextInputRect(const Rect& theRect); // caret rect in logical coords; anchors the IME UI (candidate window, keyboard pan)
+	bool					Is3DAccelerated() { return true; }
 	bool					Is3DAccelerationSupported();
 	bool					Is3DAccelerationRecommended();
-	void					DemoSyncRefreshRate();
 	void					Set3DAcclerated(bool is3D, bool reinit = true);
 	virtual void			Done3dTesting();
 	virtual std::string		NotifyCrashHook(); // return file name that you want to upload
-	
-//	virtual bool			CheckSignature(const Buffer& theBuffer, const std::string& theFileName);
+
 	virtual bool			DrawDirtyStuff();
 	virtual void			Redraw(Rect* theClipRect);
 
@@ -530,64 +529,52 @@ public:
 	// Resource access methods
 	void					LoadResourceManifest();
 	void					ShowResourceError(bool doExit = false);
-	
-	bool					GetBoolean(const std::string& theId);
-	bool					GetBoolean(const std::string& theId, bool theDefault);	
-	int						GetInteger(const std::string& theId);
-	int						GetInteger(const std::string& theId, int theDefault);
-	double					GetDouble(const std::string& theId);
-	double					GetDouble(const std::string& theId, double theDefault);
-	std::string				GetString(const std::string& theId);
-	std::string				GetString(const std::string& theId, const std::string& theDefault);
 
-	std::vector<std::string>	GetStringVector(const std::string& theId);
+	bool					GetBoolean(std::string_view theId);
+	bool					GetBoolean(std::string_view theId, bool theDefault);
+	int						GetInteger(std::string_view theId);
+	int						GetInteger(std::string_view theId, int theDefault);
+	double					GetDouble(std::string_view theId);
+	double					GetDouble(std::string_view theId, double theDefault);
+	std::string				GetString(std::string_view theId);
+	std::string				GetString(std::string_view theId, std::string_view theDefault);
+
+	std::vector<std::string>	GetStringVector(std::string_view theId);
 
 	void					SetBoolean(const std::string& theId, bool theValue);
 	void					SetInteger(const std::string& theId, int theValue);
 	void					SetDouble(const std::string& theId, double theValue);
 	void					SetString(const std::string& theId, const std::string& theValue);
-	
+
 	// Demo access methods
 	bool					PrepareDemoCommand(bool required);
 	void					WriteDemoTimingBlock();
 	void					WriteDemoBuffer();
-	bool					ReadDemoBuffer(std::string &theError); //UNICODE
-	void					DemoSyncBuffer(Buffer* theBuffer);
-	void					DemoSyncString(std::string* theString);
-	void					DemoSyncInt(int* theInt);
-	void					DemoSyncBool(bool* theBool);
-	void					DemoAssertStringEqual(const std::string& theString);
-	void					DemoAssertIntEqual(int theInt);
-	void					DemoAddMarker(const std::string& theString);
-
-	
+	bool					ReadDemoBuffer(std::string &theError);
+	void					SetDemoPlaySpeed(double theSpeed);
 
 	// Registry access methods
-	//bool					RegistryGetSubKeys(const std::string& theKeyName, std::vector<std::string>* theSubKeys);
 	bool					RegistryReadString(const std::string& theValueName, std::string* theString);
 	bool					RegistryReadInteger(const std::string& theValueName, int* theValue);
 	bool					RegistryReadBoolean(const std::string& theValueName, bool* theValue);
-	bool					RegistryReadData(const std::string& theValueName, uchar* theValue, uint32_t* theLength);
 	bool					RegistryWriteString(const std::string& theValueName, const std::string& theString);
 	bool					RegistryWriteInteger(const std::string& theValueName, int theValue);
 	bool					RegistryWriteBoolean(const std::string& theValueName, bool theValue);
-	bool					RegistryWriteData(const std::string& theValueName, const uchar* theValue, uint32_t theLength);	
-	bool					RegistryEraseKey(const std::string& theKeyName);
-	void					RegistryEraseValue(const std::string& theValueName);
 
-	// File access methods
-	bool					WriteBufferToFile(const std::string& theFileName, const Buffer* theBuffer);
-	bool					ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo = false);//UNICODE
-	bool					ReadUTF8StringFromFile(const std::string& theFileName, std::string* theString);
-	bool					WriteBytesToFile(const std::string& theFileName, const void *theData, unsigned long theDataLen);
+	// User-data file access (recorded in demos); static game assets use ReadAssetFile/ReadAssetString
+	bool					ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer);
+	bool					WriteBytesToFile(const std::string& theFileName, const void *theData, size_t theDataLen);
 	bool					FileExists(const std::string& theFileName);
 	bool					EraseFile(const std::string& theFileName);
 
 	// Misc methods
 	virtual void			DoMainLoop();
 	virtual bool			UpdateAppStep(bool* updated);
+#ifdef __EMSCRIPTEN__
+	bool					ShouldYieldWebFrame(uint32_t theStartTick) const;
+#endif
 	virtual bool			UpdateApp();
-	int						InitGLInterface();
+	bool					InitGLInterface();
 	void					ClearUpdateBacklog(bool relaxForASecond = false);
 	bool					IsScreenSaver();
 	virtual bool			AppCanRestore();
@@ -597,4 +584,4 @@ extern SexyAppBase* gSexyAppBase;
 
 };
 
-#endif //__SEXYAPPBASE_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_SEXYAPPBASE_H

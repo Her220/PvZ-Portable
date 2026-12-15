@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __GRAPHICS_H__
-#define __GRAPHICS_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_GRAPHICS_GRAPHICS_H
+#define PVZP_SEXYAPPFRAMEWORK_GRAPHICS_GRAPHICS_H
 
 #include "Common.h"
 #include "misc/Rect.h"
@@ -37,16 +37,6 @@ namespace Sexy
 class _Font;
 class SexyMatrix3;
 class Transform;
-
-const int MAX_TEMP_SPANS = 8192;
-
-struct Edge
-{
-    double mX;
-    double mDX;
-    int i;
-	double b;
-};
 
 class Graphics;
 
@@ -79,47 +69,37 @@ typedef std::list<GraphicsState> GraphicsStateList;
 
 class Graphics : public GraphicsState
 {
-public:	
+public:
 	enum
 	{
 		DRAWMODE_NORMAL,
 		DRAWMODE_ADDITIVE
 	};
-	
-	Edge*					mPFActiveEdgeList;
-	int						mPFNumActiveEdges;
-	static const Point*		mPFPoints;
-	int						mPFNumVertices;
 
 	GraphicsStateList		mStateStack;
 
-protected:	
-	static int				PFCompareInd(const void* u, const void* v);
-	static int				PFCompareActive(const void* u, const void* v);
-	void					PFDelete(int i); 
-	void					PFInsert(int i, int y);
-
+protected:
 	void					DrawImageTransformHelper(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x, float y, bool useFloat);
 
 public:
 	Graphics(const Graphics& theGraphics);
 	Graphics(Image* theDestImage = nullptr);
-	virtual ~Graphics();	
+	virtual ~Graphics();
 
 	void					PushState();
 	void					PopState();
 
 	Graphics*				Create();
-	
+
 	void					SetFont(_Font* theFont);
 	_Font*					GetFont();
 
 	void					SetColor(const Color& theColor);
 	const Color&			GetColor();
-	
+
 	void					SetDrawMode(int theDrawMode);
 	int						GetDrawMode();
-	
+
 	void					SetColorizeImages(bool colorizeImages);
 	bool					GetColorizeImages();
 
@@ -131,19 +111,16 @@ public:
 
 	void					FillRect(int theX, int theY, int theWidth, int theHeight);
 	void					FillRect(const Rect& theRect);
-	void					DrawRect(int theX, int theY, int theWidth, int theHeight);	
+	void					DrawRect(int theX, int theY, int theWidth, int theHeight);
 	void					DrawRect(const Rect& theRect);
-	void					ClearRect(int theX, int theY, int theWidth, int theHeight);	
+	void					ClearRect(int theX, int theY, int theWidth, int theHeight);
 	void					ClearRect(const Rect& theRect);
-	void					DrawString(const std::string& theString, int theX, int theY);
-	
+	void					DrawString(std::string_view theString, int theX, int theY);
+
 private:
 	bool					DrawLineClipHelper(double* theStartX, double* theStartY, double *theEndX, double* theEndY);
 public:
 	void					DrawLine(int theStartX, int theStartY, int theEndX, int theEndY);
-	void					DrawLineAA(int theStartX, int theStartY, int theEndX, int theEndY);
-	void					PolyFill(const Point *theVertexList, int theNumVertices, bool convex = false);
-	void					PolyFillAA(const Point *theVertexList, int theNumVertices, bool convex = false);
 
 	void					DrawImage(Image* theImage, int theX, int theY);
 	void					DrawImage(Image* theImage, int theX, int theY, const Rect& theSrcRect);
@@ -188,37 +165,40 @@ public:
 	// In progress: Only affects DrawImage
 	void					SetScale(float theScaleX, float theScaleY, float theOrigX, float theOrigY);
 
-	int						StringWidth(const std::string& theString);
+	int						StringWidth(std::string_view theString);
 	void					DrawImageBox(const Rect& theDest, Image* theComponentImage);
 	void					DrawImageBox(const Rect& theSrc, const Rect& theDest, Image* theComponentImage);
 
-	int						WriteString(const std::string& theString, int theX, int theY, int theWidth = -1, int theJustification = 0, bool drawString = true, int theOffset = 0, int theLength = -1, int theOldColor = -1);
-	int						WriteWordWrapped(const Rect& theRect, const std::string& theLine, int theLineSpacing = -1, int theJustification = -1, int *theMaxWidth = nullptr, int theMaxChars = -1, int* theLastWidth = nullptr);
-	int						DrawStringColor(const std::string& theString, int theX, int theY, int theOldColor = -1); //works like DrawString but can have color tags like ^ff0000^.
-	int						DrawStringWordWrapped(const std::string& theLine, int theX, int theY, int theWrapWidth = 10000000, int theLineSpacing = -1, int theJustification = -1, int *theMaxWidth = nullptr); //works like DrawString but also word wraps
-	int						GetWordWrappedHeight(int theWidth, const std::string& theLine, int theLineSpacing = -1, int *theMaxWidth = nullptr);
+	int						WriteString(std::string_view theString, int theX, int theY, int theWidth = -1, int theJustification = 0, bool drawString = true, int theOffset = 0, int theLength = -1, int theOldColor = -1);
+	int						WriteWordWrapped(const Rect& theRect, std::string_view theLine, int theLineSpacing = -1, int theJustification = -1, int *theMaxWidth = nullptr, int theMaxChars = -1, int* theLastWidth = nullptr);
+	int						DrawStringColor(std::string_view theString, int theX, int theY, int theOldColor = -1); //works like DrawString but can have color tags like ^ff0000^.
+	int						DrawStringWordWrapped(std::string_view theLine, int theX, int theY, int theWrapWidth = 10000000, int theLineSpacing = -1, int theJustification = -1, int *theMaxWidth = nullptr); //works like DrawString but also word wraps
+	int						GetWordWrappedHeight(int theWidth, std::string_view theLine, int theLineSpacing = -1, int *theMaxWidth = nullptr);
 
 	bool					Is3D() { return mIs3D; }
 };
 
-class GraphicsAutoState
+class GraphicsStateGuard
 {
 public:
 	Graphics*				mG;
 
 public:
-	
-	GraphicsAutoState(Graphics* theG) : mG(theG)
+
+	explicit GraphicsStateGuard(Graphics& theG) : mG(&theG)
 	{
 		mG->PushState();
 	}
 
-	~GraphicsAutoState()
+	~GraphicsStateGuard()
 	{
 		mG->PopState();
 	}
+
+	GraphicsStateGuard(const GraphicsStateGuard&) = delete;
+	GraphicsStateGuard& operator=(const GraphicsStateGuard&) = delete;
 };
 
 }
 
-#endif //__GRAPHICS_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_GRAPHICS_GRAPHICS_H

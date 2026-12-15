@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -30,54 +30,42 @@
 #include "Graphics.h"
 #include "NativeDisplay.h"
 #include "misc/Debug.h"
+#include "misc/Log.h"
 #include "Quantize.h"
-#include "misc/PerfTimer.h"
 #include "SWTri.h"
+#include "imagelib/ImageLib.h"
 
 #include <math.h>
+#include <memory>
 
 using namespace Sexy;
 
-#ifdef OPTIMIZE_SOFTWARE_DRAWING
+#ifdef PVZP_OPTIMIZE_SOFTWARE_DRAWING
 bool gOptimizeSoftwareDrawing = false;
 #endif
 
 MemoryImage::MemoryImage()
-{	
+{
 	mApp = gSexyAppBase;
-	
+
 	Init();
 }
 
-MemoryImage::MemoryImage(SexyAppBase* theApp) 
+MemoryImage::MemoryImage(SexyAppBase* theApp)
 {
 	mApp = theApp;
 	Init();
 }
 
 MemoryImage::~MemoryImage()
-{	
+{
 	mApp->RemoveMemoryImage(this);
-	
-	delete [] mBits;
-	delete [] mNativeAlphaData;	
-	delete [] mRLAlphaData;
-	delete [] mRLAdditiveData;
-	delete [] mColorIndices;
-	delete [] mColorTable;
 }
 
 void MemoryImage::Init()
 {
-	mBits = nullptr;
-	mColorTable = nullptr;
-	mColorIndices = nullptr;
-
-	mNativeAlphaData = nullptr;
-	mRLAlphaData = nullptr;
-	mRLAdditiveData = nullptr;
 	mHasTrans = false;
-	mHasAlpha = false;	
+	mHasAlpha = false;
 	mBitsChanged = false;
 	mForcedMode = false;
 	mIsVolatile = false;
@@ -88,6 +76,7 @@ void MemoryImage::Init()
 
 	mPurgeBits = false;
 	mWantPal = false;
+	mAlphaComposeColor = 0xFFFFFF;
 
 	mApp->AddMemoryImage(this);
 }
@@ -96,15 +85,11 @@ void MemoryImage::BitsChanged()
 {
 	mBitsChanged = true;
 	mBitsChangedCount++;
+	mFilePath.clear();
 
-	delete [] mNativeAlphaData;
-	mNativeAlphaData = nullptr;
-
-	delete [] mRLAlphaData;
-	mRLAlphaData = nullptr;
-
-	delete [] mRLAdditiveData;
-	mRLAdditiveData = nullptr;
+	mNativeAlphaData.reset();
+	mRLAlphaData.reset();
+	mRLAdditiveData.reset();
 
 	// Verify secret value at end to protect against overwrite
 	if (mBits != nullptr)
@@ -126,21 +111,20 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 	uint32_t aRRoundAdd = aRMask >> 1;
 	uint32_t aGRoundAdd = aGMask >> 1;
 	uint32_t aBRoundAdd = aBMask >> 1;
-	
+
 	uint32_t *aSurface = GetBits();
 
 	if (true)//(mLockedSurfaceDesc.ddpfPixelFormat.dwRGBBitCount == 32)
 	{
 		if (theColor.mAlpha == 255)
 		{
-			uint32_t aColor = 0xFF000000 | 
+			uint32_t aColor = 0xFF000000 |
 				((((theColor.mRed * aRMask) + aRRoundAdd) >> 8) & aRMask) |
 				((((theColor.mGreen * aGMask) + aGRoundAdd) >> 8) & aGMask) |
 				((((theColor.mBlue * aBMask) + aBRoundAdd) >> 8) & aBMask);
 
 			double dv = theEndY - theStartY;
 			double dh = theEndX - theStartX;
-			// int minG, maxG; // unused
 			int G, DeltaG1, DeltaG2;
 			double swap;
 			int inc = 1;
@@ -196,7 +180,7 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 					}
 					else
 						G += DeltaG2;
-					
+
 					*aDestPixels = aColor;
 
 					aCurX++;
@@ -232,7 +216,6 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 				aCurY = theStartY + 1;
 
 				G = 2 * dh - dv;
-				// minG = maxG = G; // unused
 				DeltaG1 = 2 * ( dh - dv );
 				DeltaG2 = 2 * dh;
 
@@ -251,7 +234,7 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 					}
 					else
 						G += DeltaG2;
-					
+
 					*aDestPixels = aColor;
 
 					aCurY++;
@@ -261,7 +244,7 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 		}
 		else
 		{
-			uint32_t src = 0xFF000000 | 
+			uint32_t src = 0xFF000000 |
 				((((((theColor.mRed * theColor.mAlpha + 0x80) >> 8) * aRMask) + aRRoundAdd) >> 8) & aRMask) |
 				((((((theColor.mGreen * theColor.mAlpha + 0x80) >> 8) * aGMask) + aGRoundAdd) >> 8) & aGMask) |
 				((((((theColor.mBlue * theColor.mAlpha + 0x80) >> 8) * aBMask) + aBRoundAdd) >> 8) & aBMask);
@@ -269,7 +252,6 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 
 			double dv = theEndY - theStartY;
 			double dh = theEndX - theStartX;
-			// int minG, maxG; // unused
 			int G, DeltaG1, DeltaG2;
 			double swap;
 			int inc = 1;
@@ -301,10 +283,10 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 
 				uint32_t* aDestPixels = ((uint32_t*) aSurface) + ((int) theStartY * aRowWidth) + (int) theStartX;
 				uint32_t dest = *aDestPixels;
-				*(aDestPixels++) = src + 
+				*(aDestPixels++) = src +
 					(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
 					(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
-					(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);				
+					(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
 
 				aCurY = theStartY;
 				aCurX = theStartX + 1;
@@ -328,14 +310,14 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 					}
 					else
 						G += DeltaG2;
-					
+
 					dest = *aDestPixels;
-					*(aDestPixels++) = src + 
+					*(aDestPixels++) = src +
 						(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
 						(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
-						(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);					
+						(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
 
-					aCurX++;					
+					aCurX++;
 				}
 			}
 			else
@@ -361,7 +343,7 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 
 				uint32_t* aDestPixels = ((uint32_t*) aSurface) + ((int) theStartY * aRowWidth) + (int) theStartX;
 				uint32_t dest = *aDestPixels;
-				*aDestPixels = src + 
+				*aDestPixels = src +
 					(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
 					(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
 					(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
@@ -371,7 +353,6 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 				aCurY = theStartY + 1;
 
 				G = 2 * dh - dv;
-				// minG = maxG = G; // unused
 				DeltaG1 = 2 * ( dh - dv );
 				DeltaG2 = 2 * dh;
 
@@ -390,9 +371,9 @@ void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theE
 					}
 					else
 						G += DeltaG2;
-					
+
 					dest = *aDestPixels;
-					*aDestPixels = src + 
+					*aDestPixels = src +
 						(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
 						(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
 						(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
@@ -419,14 +400,9 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 	int aGreenShift = 8;
 	int aBlueShift = 0;
 
-	// unused
-	//uint32_t aRRoundAdd = aRMask >> 1;
-	//uint32_t aGRoundAdd = aGMask >> 1;
-	//uint32_t aBRoundAdd = aBMask >> 1;
-
-	uchar* aMaxTable = mApp->mAdd8BitMaxTable;
+	uint8_t* aMaxTable = mApp->mAdd8BitMaxTable;
 	uint32_t *aSurface = GetBits();
-	
+
 	if (true)//(mLockedSurfaceDesc.ddpfPixelFormat.dwRGBBitCount == 32)
 	{
 		uint32_t rc = ((theColor.mRed * theColor.mAlpha) / 255);
@@ -435,7 +411,6 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 
 		double dv = theEndY - theStartY;
 		double dh = theEndX - theStartX;
-		// int minG, maxG; // unused
 		int G, DeltaG1, DeltaG2;
 		double swap;
 		int inc = 1;
@@ -473,8 +448,8 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 			int g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
 			int b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
 
-			*(aDestPixels++) = 
-				0xFF000000 | 
+			*(aDestPixels++) =
+				0xFF000000 |
 				(r << aRedShift) |
 				(g << aGreenShift) |
 				(b << aBlueShift);
@@ -484,7 +459,7 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 
 			G = 2 * dv - dh;
 			DeltaG1 = 2 * (dv - dh);
-			DeltaG2 = 2 * dv;			
+			DeltaG2 = 2 * dv;
 
 			while (aCurX <= theEndX)
 			{
@@ -499,20 +474,20 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 				}
 				else
 					G += DeltaG2;
-				
+
 				dest = *aDestPixels;
 
 				r = aMaxTable[((dest & aRMask) >> aRedShift) + rc];
 				g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
 				b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
 
-				*(aDestPixels++) = 
-					0xFF000000 | 
+				*(aDestPixels++) =
+					0xFF000000 |
 					(r << aRedShift) |
 					(g << aGreenShift) |
 					(b << aBlueShift);
 
-				aCurX++;				
+				aCurX++;
 			}
 		}
 		else
@@ -537,15 +512,15 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 			}
 
 			uint32_t* aDestPixels = ((uint32_t*) aSurface) + ((int) theStartY * mWidth) + (int) theStartX;
-			
+
 			uint32_t dest = *aDestPixels;
 
 			int r = aMaxTable[((dest & aRMask) >> aRedShift) + rc];
 			int g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
 			int b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
 
-			*aDestPixels = 
-				0xFF000000 | 
+			*aDestPixels =
+				0xFF000000 |
 				(r << aRedShift) |
 				(g << aGreenShift) |
 				(b << aBlueShift);
@@ -556,7 +531,6 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 			aCurY = theStartY + 1;
 
 			G = 2 * dh - dv;
-			// minG = maxG = G; // unused
 			DeltaG1 = 2 * ( dh - dv );
 			DeltaG2 = 2 * dh;
 			while (aCurY <= theEndY)
@@ -572,15 +546,15 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 				}
 				else
 					G += DeltaG2;
-				
+
 				dest = *aDestPixels;
 
 				r = aMaxTable[((dest & aRMask) >> aRedShift) + rc];
 				g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
 				b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
 
-				*aDestPixels = 
-					0xFF000000 | 
+				*aDestPixels =
+					0xFF000000 |
 					(r << aRedShift) |
 					(g << aGreenShift) |
 					(b << aBlueShift);
@@ -594,7 +568,7 @@ void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double th
 
 
 void MemoryImage::DrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode)
-{	
+{
 	if (theStartY == theEndY)
 	{
 		int aStartX = std::min(theStartX, theEndX);
@@ -625,130 +599,26 @@ void MemoryImage::DrawLine(double theStartX, double theStartY, double theEndX, d
 	BitsChanged();
 }
 
-void MemoryImage::NormalDrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor)
-{
-	uint32_t* aBits = GetBits();
-	uint32_t color = theColor.ToInt();
-
-	int aX0 = (int)theStartX, aX1 = (int)theEndX;
-	int aY0 = (int)theStartY, aY1 = (int)theEndY;
-	int aXinc = 1;
-	if (aY0 > aY1)
-	{
-		int aTempX = aX0, aTempY = aY0;
-		aX0 = aX1; aY0 = aY1;
-		aX1 = aTempX; aY1 = aTempY;
-		double aTempXd = theStartX, aTempYd = theStartY;
-		theStartX = theEndX; theStartY = theEndY;
-		theEndX = aTempXd; theEndY = aTempYd;
-	}
-
-	int dx = aX1 - aX0;
-	int dy = aY1 - aY0;
-	double dxd = theEndX - theStartX;
-	double dyd = theEndY - theStartY;
-	if (dx < 0)
-	{
-		dx = -dx;
-		aXinc = -1;
-		dxd = -dxd;
-	}
-
-	if (theColor.mAlpha != 255)
-	{
-		#define PIXEL_TYPE				uint32_t
-		#define CALC_WEIGHT_A(w)		(((w) * (theColor.mAlpha+1)) >> 8)
-		#define BLEND_PIXEL(p) \
-		{\
-			int aDestAlpha = dest >> 24;\
-			int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;\
-			a = 255 * a / aNewDestAlpha;\
-			oma = 256 - a;\
-			*(p) = (aNewDestAlpha << 24) |\
-					((((color & 0xFF0000) * a + (dest & 0xFF0000) * oma) >> 8) & 0xFF0000) |\
-					((((color & 0x00FF00) * a + (dest & 0x00FF00) * oma) >> 8) & 0x00FF00) |\
-					((((color & 0x0000FF) * a + (dest & 0x0000FF) * oma) >> 8) & 0x0000FF);\
-		}
-		const int STRIDE = mWidth;
-
-		#include "inc_routines/GENERIC_DrawLineAA.inc"
-
-		#undef PIXEL_TYPE
-		#undef CALC_WEIGHT_A
-		#undef BLEND_PIXEL
-	}
-	else
-	{
-		#define PIXEL_TYPE				uint32_t
-		#define CALC_WEIGHT_A(w)		(w)
-		#define BLEND_PIXEL(p) \
-		{\
-			int aDestAlpha = dest >> 24;\
-			int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;\
-			a = 255 * a / aNewDestAlpha;\
-			oma = 256 - a;\
-			*(p) = (aNewDestAlpha << 24) |\
-					((((color & 0xFF0000) * a + (dest & 0xFF0000) * oma) >> 8) & 0xFF0000) |\
-					((((color & 0x00FF00) * a + (dest & 0x00FF00) * oma) >> 8) & 0x00FF00) |\
-					((((color & 0x0000FF) * a + (dest & 0x0000FF) * oma) >> 8) & 0x0000FF);\
-		}
-		const int STRIDE = mWidth;
-
-		#include "inc_routines/GENERIC_DrawLineAA.inc"
-
-		#undef PIXEL_TYPE
-		#undef CALC_WEIGHT_A
-		#undef BLEND_PIXEL
-	}
-
-
-	BitsChanged();
-}
-
-void MemoryImage::DrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode)
-{
-	if (theStartY == theEndY)
-	{
-		int aStartX = std::min(theStartX, theEndX);
-		int aEndX = std::max(theStartX, theEndX);
-
-		FillRect(Rect(aStartX, theStartY, aEndX-aStartX+1, theEndY-theStartY+1), theColor, theDrawMode);
-		return;
-	}
-	else if (theStartX == theEndX)
-	{
-		int aStartY = std::min(theStartY, theEndY);
-		int aEndY = std::max(theStartY, theEndY);
-
-		FillRect(Rect(theStartX, aStartY, theEndX-theStartX+1, aEndY-aStartY+1), theColor, theDrawMode);
-		return;
-	}
-
-	NormalDrawLineAA(theStartX, theStartY, theEndX, theEndY, theColor);
-
-	BitsChanged();
-}
-
 
 void MemoryImage::CommitBits()
 {
 	//if (gDebug)
 	//	mApp->CopyToClipboard("+MemoryImage::CommitBits");
-	
+
 	if ((mBitsChanged) && (!mForcedMode))
-	{			
-		// Analyze 
+	{
+		// Analyze
 		if (mBits != nullptr)
 		{
 			mHasTrans = false;
 			mHasAlpha = false;
-			
+
 			int aSize = mWidth*mHeight;
-			uint32_t* ptr = mBits;
-			
+			uint32_t* ptr = mBits.get();
+
 			for (int i = 0; i < aSize; i++)
 			{
-				uchar anAlpha = (uchar) (*ptr++ >> 24);
+				uint8_t anAlpha = (uint8_t) (*ptr++ >> 24);
 
 				if (anAlpha == 0)
 					mHasTrans = true;
@@ -760,13 +630,13 @@ void MemoryImage::CommitBits()
 		{
 			mHasTrans = false;
 			mHasAlpha = false;
-			
+
 			int aSize = 256;
-			uint32_t* ptr = mColorTable;
-			
+			uint32_t* ptr = mColorTable.get();
+
 			for (int i = 0; i < aSize; i++)
 			{
-				uchar anAlpha = (uchar) (*ptr++ >> 24);
+				uint8_t anAlpha = (uint8_t) (*ptr++ >> 24);
 
 				if (anAlpha == 0)
 					mHasTrans = true;
@@ -789,9 +659,9 @@ void MemoryImage::CommitBits()
 
 void MemoryImage::SetImageMode(bool hasTrans, bool hasAlpha)
 {
-	mForcedMode = true;	
+	mForcedMode = true;
 	mHasTrans = hasTrans;
-	mHasAlpha = hasAlpha;	
+	mHasAlpha = hasAlpha;
 }
 
 void MemoryImage::SetVolatile(bool isVolatile)
@@ -802,7 +672,7 @@ void MemoryImage::SetVolatile(bool isVolatile)
 void* MemoryImage::GetNativeAlphaData(NativeDisplay *theDisplay)
 {
 	if (mNativeAlphaData != nullptr)
-		return mNativeAlphaData;
+		return mNativeAlphaData.get();
 
 	CommitBits();
 
@@ -822,7 +692,7 @@ void* MemoryImage::GetNativeAlphaData(NativeDisplay *theDisplay)
 	{
 		uint32_t* aSrcPtr = GetBits();
 
-		uint32_t* anAlphaData = new uint32_t[mWidth*mHeight];	
+		uint32_t* anAlphaData = new uint32_t[mWidth*mHeight];
 
 		uint32_t* aDestPtr = anAlphaData;
 		int aSize = mWidth*mHeight;
@@ -830,7 +700,7 @@ void* MemoryImage::GetNativeAlphaData(NativeDisplay *theDisplay)
 		{
 			uint32_t val = *(aSrcPtr++);
 
-			int anAlpha = val >> 24;			
+			int anAlpha = val >> 24;
 
 			uint32_t r = ((val & 0xFF0000) * (anAlpha+1)) >> 8;
 			uint32_t g = ((val & 0x00FF00) * (anAlpha+1)) >> 8;
@@ -842,15 +712,15 @@ void* MemoryImage::GetNativeAlphaData(NativeDisplay *theDisplay)
 				(((b >> bRightShift) << bLeftShift) & bMask) |
 				(anAlpha << 24);
 		}
-		
-		mNativeAlphaData = anAlphaData;	
+
+		mNativeAlphaData.reset(anAlphaData);
 	}
 	else
 	{
-		uint32_t* aSrcPtr = mColorTable;		
+		uint32_t* aSrcPtr = mColorTable.get();
 
 		uint32_t* anAlphaData = new uint32_t[256];
-		
+
 		for (int i = 0; i < 256; i++)
 		{
 			uint32_t val = *(aSrcPtr++);
@@ -867,28 +737,28 @@ void* MemoryImage::GetNativeAlphaData(NativeDisplay *theDisplay)
 				(((b >> bRightShift) << bLeftShift) & bMask) |
 				(anAlpha << 24);
 		}
-		
-		
-		mNativeAlphaData = anAlphaData;	
+
+
+		mNativeAlphaData.reset(anAlphaData);
 	}
 
-	return mNativeAlphaData;
+	return mNativeAlphaData.get();
 }
 
 
-uchar* MemoryImage::GetRLAlphaData()
+uint8_t* MemoryImage::GetRLAlphaData()
 {
 	CommitBits();
 
 	if (mRLAlphaData == nullptr)
-	{		
-		mRLAlphaData = new uchar[mWidth*mHeight];
+	{
+		mRLAlphaData = std::make_unique<uint8_t[]>(mWidth*mHeight);
 
 		if (mColorTable == nullptr)
 		{
 			uint32_t* aSrcPtr;
 			if (mNativeAlphaData != nullptr)
-				aSrcPtr = (uint32_t*) mNativeAlphaData;
+				aSrcPtr = (uint32_t*) mNativeAlphaData.get();
 			else
 				aSrcPtr = GetBits();
 
@@ -900,8 +770,8 @@ uchar* MemoryImage::GetRLAlphaData()
 		}
 		else
 		{
-			uchar* aSrcPtr = mColorIndices;
-			uint32_t* aColorTable = mColorTable;
+			uint8_t* aSrcPtr = mColorIndices.get();
+			uint32_t* aColorTable = mColorTable.get();
 
 			#define NEXT_SRC_COLOR (aColorTable[*(aSrcPtr++)])
 
@@ -911,10 +781,10 @@ uchar* MemoryImage::GetRLAlphaData()
 		}
 	}
 
-	return mRLAlphaData;
+	return mRLAlphaData.get();
 }
 
-uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
+uint8_t* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 {
 	if (mRLAdditiveData == nullptr)
 	{
@@ -922,9 +792,9 @@ uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 		{
 			uint32_t* aBits = (uint32_t*) GetNativeAlphaData(theNative);
 
-			mRLAdditiveData = new uchar[mWidth*mHeight];
+			mRLAdditiveData = std::make_unique<uint8_t[]>(mWidth*mHeight);
 
-			uchar* aWPtr = mRLAdditiveData;
+			uint8_t* aWPtr = mRLAdditiveData.get();
 			uint32_t* aRPtr = aBits;
 
 			if (mWidth==1)
@@ -933,18 +803,18 @@ uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 			}
 			else
 			{
-				for (int aRow = 0; aRow < mHeight; aRow++)			
+				for (int aRow = 0; aRow < mHeight; aRow++)
 				{
 					int aRCount = 1;
 					int aRLCount = 1;
-					
+
 					int aLastAClass = (((*aRPtr++) & 0xFFFFFF) != 0) ? 1 : 0;
 
 					while (aRCount < mWidth)
 					{
-						aRCount++;				
+						aRCount++;
 
-						int aThisAClass = (((*aRPtr++) & 0xFFFFFF) != 0) ? 1 : 0;				
+						int aThisAClass = (((*aRPtr++) & 0xFFFFFF) != 0) ? 1 : 0;
 
 						if ((aThisAClass != aLastAClass) || (aRCount == mWidth))
 						{
@@ -953,11 +823,8 @@ uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 
 							for (int i = aRLCount; i > 0; i--)
 							{
-								if (i >= 255)
-									*aWPtr++ = 255;
-								else
-									*aWPtr++ = i;
-							}					
+								*aWPtr++ = std::min(i, 255);
+							}
 
 							if ((aRCount == mWidth) && (aThisAClass != aLastAClass))
 								*aWPtr++ = 1;
@@ -977,10 +844,10 @@ uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 		{
 			uint32_t* aNativeColorTable = (uint32_t*) GetNativeAlphaData(theNative);
 
-			mRLAdditiveData = new uchar[mWidth*mHeight];
+			mRLAdditiveData = std::make_unique<uint8_t[]>(mWidth*mHeight);
 
-			uchar* aWPtr = mRLAdditiveData;
-			uchar* aRPtr = mColorIndices;
+			uint8_t* aWPtr = mRLAdditiveData.get();
+			uint8_t* aRPtr = mColorIndices.get();
 
 			if (mWidth==1)
 			{
@@ -988,18 +855,18 @@ uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 			}
 			else
 			{
-				for (int aRow = 0; aRow < mHeight; aRow++)			
+				for (int aRow = 0; aRow < mHeight; aRow++)
 				{
 					int aRCount = 1;
 					int aRLCount = 1;
-					
+
 					int aLastAClass = (((aNativeColorTable[*aRPtr++]) & 0xFFFFFF) != 0) ? 1 : 0;
 
 					while (aRCount < mWidth)
 					{
-						aRCount++;				
+						aRCount++;
 
-						int aThisAClass = (((aNativeColorTable[*aRPtr++]) & 0xFFFFFF) != 0) ? 1 : 0;				
+						int aThisAClass = (((aNativeColorTable[*aRPtr++]) & 0xFFFFFF) != 0) ? 1 : 0;
 
 						if ((aThisAClass != aLastAClass) || (aRCount == mWidth))
 						{
@@ -1008,11 +875,8 @@ uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 
 							for (int i = aRLCount; i > 0; i--)
 							{
-								if (i >= 255)
-									*aWPtr++ = 255;
-								else
-									*aWPtr++ = i;
-							}					
+								*aWPtr++ = std::min(i, 255);
+							}
 
 							if ((aRCount == mWidth) && (aThisAClass != aLastAClass))
 								*aWPtr++ = 1;
@@ -1030,7 +894,7 @@ uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
 		}
 	}
 
-	return mRLAdditiveData;
+	return mRLAdditiveData.get();
 }
 
 void MemoryImage::PurgeBits()
@@ -1048,36 +912,40 @@ void MemoryImage::PurgeBits()
 	{
 		if ((mBits == nullptr) && (mColorIndices == nullptr))
 			return;
-		
-		GetNativeAlphaData(gSexyAppBase->mGLInterface);		
-	}		
-	
-	delete [] mBits;
-	mBits = nullptr;
-	
+
+		GetNativeAlphaData(gSexyAppBase->mGLInterface.get());
+	}
+
+	mBits.reset();
+
 	if (mRenderData != nullptr)
 	{
-		delete [] mColorIndices;
-		mColorIndices = nullptr;
+		mColorIndices.reset();
+		mColorTable.reset();
+	}
+}
 
-		delete [] mColorTable;
-		mColorTable = nullptr;
-	}	
+void MemoryImage::DiscardReloadableBits()
+{
+#ifdef PVZP_LOW_MEMORY
+	// BitsChanged() clears mFilePath, so a non-empty mFilePath means pixels can be reloaded.
+	if (!mApp->Is3DAccelerated() || mRenderData != nullptr || mBits == nullptr || mFilePath.empty() ||
+		mColorTable != nullptr || mColorIndices != nullptr || mNativeAlphaData != nullptr)
+		return;
+
+	CommitBits();
+	mBits.reset();
+#endif
 }
 
 void MemoryImage::DeleteSWBuffers()
 {
 	if ((mBits == nullptr) && (mColorIndices == nullptr))
 		GetBits();
-	
-	delete [] mNativeAlphaData;
-	mNativeAlphaData = nullptr;
 
-	delete [] mRLAdditiveData;
-	mRLAdditiveData = nullptr;
-
-	delete [] mRLAlphaData;
-	mRLAlphaData = nullptr;
+	mNativeAlphaData.reset();
+	mRLAdditiveData.reset();
+	mRLAlphaData.reset();
 }
 
 void MemoryImage::Delete3DBuffers()
@@ -1096,7 +964,7 @@ void MemoryImage::ReInit()
 	// Fix any un-palletizing
 	if (mWantPal)
 		Palletize();
-			
+
 	if (mPurgeBits)
 		PurgeBits();
 }
@@ -1105,32 +973,25 @@ void MemoryImage::DeleteNativeData()
 {
 	if ((mBits == nullptr) && (mColorIndices == nullptr))
 		GetBits(); // We need to keep the bits around
-	
-	delete [] mNativeAlphaData;
-	mNativeAlphaData = nullptr;
 
-	delete [] mRLAdditiveData;
-	mRLAdditiveData = nullptr;	
+	mNativeAlphaData.reset();
+	mRLAdditiveData.reset();
 }
 
 void MemoryImage::SetBits(uint32_t* theBits, int theWidth, int theHeight, bool commitBits)
-{	
-	if (theBits != mBits)
+{
+	if (theBits != mBits.get())
 	{
-		delete [] mColorIndices;
-		mColorIndices = nullptr;
-
-		delete [] mColorTable;
-		mColorTable = nullptr;
+		mColorIndices.reset();
+		mColorTable.reset();
 
 		if (theWidth != mWidth || theHeight != mHeight)
 		{
-			delete [] mBits;
-			mBits = new uint32_t[theWidth*theHeight + 1];
+			mBits = std::make_unique<uint32_t[]>(theWidth*theHeight + 1);
 			mWidth = theWidth;
 			mHeight = theHeight;
 		}
-		memcpy(mBits, theBits, mWidth*mHeight*sizeof(uint32_t));
+		memcpy(mBits.get(), theBits, mWidth*mHeight*sizeof(uint32_t));
 		mBits[mWidth*mHeight] = MEMORYCHECK_ID;
 
 		BitsChanged();
@@ -1139,19 +1000,34 @@ void MemoryImage::SetBits(uint32_t* theBits, int theWidth, int theHeight, bool c
 	}
 }
 
+void MemoryImage::AdoptBits(std::unique_ptr<uint32_t[]>&& theBits, int theWidth, int theHeight, bool commitBits)
+{
+	mColorIndices.reset();
+	mColorTable.reset();
+
+	mBits = std::move(theBits);
+	mWidth = theWidth;
+	mHeight = theHeight;
+	if (mBits != nullptr)
+		mBits[static_cast<size_t>(mWidth) * mHeight] = MEMORYCHECK_ID;
+
+	BitsChanged();
+	if (commitBits)
+		CommitBits();
+}
+
 void MemoryImage::Create(int theWidth, int theHeight)
 {
-	delete [] mBits;
-	mBits = nullptr;
+	mBits.reset();
 
 	mWidth = theWidth;
-	mHeight = theHeight;	
+	mHeight = theHeight;
 
 	// All zeros --> trans + alpha
 	mHasTrans = true;
 	mHasAlpha = true;
 
-	BitsChanged();	
+	BitsChanged();
 }
 
 uint32_t* MemoryImage::GetBits()
@@ -1160,26 +1036,21 @@ uint32_t* MemoryImage::GetBits()
 	{
 		int aSize = mWidth*mHeight;
 
-		mBits = new uint32_t[aSize+1];		
-		mBits[aSize] = MEMORYCHECK_ID;		
+		mBits = std::make_unique<uint32_t[]>(aSize+1);
+		mBits[aSize] = MEMORYCHECK_ID;
 
 		if (mColorTable != nullptr)
 		{
 			for (int i = 0; i < aSize; i++)
 				mBits[i] = mColorTable[mColorIndices[i]];
 
-			delete [] mColorIndices;
-			mColorIndices = nullptr;
-
-			delete [] mColorTable;
-			mColorTable = nullptr;
-
-			delete [] mNativeAlphaData;
-			mNativeAlphaData = nullptr;
+			mColorIndices.reset();
+			mColorTable.reset();
+			mNativeAlphaData.reset();
 		}
 		else if (mNativeAlphaData != nullptr)
 		{
-			NativeDisplay* aDisplay = gSexyAppBase->mGLInterface;
+			NativeDisplay* aDisplay = gSexyAppBase->mGLInterface.get();
 
 			const int rMask = aDisplay->mRedMask;
 			const int gMask = aDisplay->mGreenMask;
@@ -1187,17 +1058,17 @@ uint32_t* MemoryImage::GetBits()
 
 			const int rLeftShift = aDisplay->mRedShift + (aDisplay->mRedBits);
 			const int gLeftShift = aDisplay->mGreenShift + (aDisplay->mGreenBits);
-			const int bLeftShift = aDisplay->mBlueShift + (aDisplay->mBlueBits);			
+			const int bLeftShift = aDisplay->mBlueShift + (aDisplay->mBlueBits);
 
-			uint32_t* aDestPtr = mBits;
-			uint32_t* aSrcPtr = mNativeAlphaData;
+			uint32_t* aDestPtr = mBits.get();
+			uint32_t* aSrcPtr = mNativeAlphaData.get();
 
 			int aSize = mWidth*mHeight;
 			for (int i = 0; i < aSize; i++)
 			{
 				uint32_t val = *(aSrcPtr++);
 
-				int anAlpha = val >> 24;			
+				int anAlpha = val >> 24;
 
 				uint32_t r = (((((val & rMask) << 8) / (anAlpha+1)) & rMask) << 8) >> rLeftShift;
 				uint32_t g = (((((val & gMask) << 8) / (anAlpha+1)) & gMask) << 8) >> gLeftShift;
@@ -1206,18 +1077,28 @@ uint32_t* MemoryImage::GetBits()
 				*(aDestPtr++) = (r << 16) | (g << 8) | (b) | (anAlpha << 24);
 			}
 		}
-		else if ((mRenderData == nullptr) || (!mApp->mGLInterface->RecoverBits(this)))
+		else if (mRenderData == nullptr || mApp->mPrimaryThreadId != std::this_thread::get_id() || !mApp->mGLInterface->RecoverBits(this))
 		{
-			memset(mBits, 0, aSize*sizeof(uint32_t));
-		}
-	}	
+			std::unique_ptr<ImageLib::Image> aLoadedImage;
+			if (!mFilePath.empty())
+				aLoadedImage.reset(ImageLib::GetImage(mFilePath, true, mAlphaComposeColor));
 
-	return mBits;
+			if (aLoadedImage != nullptr && aLoadedImage->GetWidth() == mWidth && aLoadedImage->GetHeight() == mHeight)
+				memcpy(mBits.get(), aLoadedImage->GetBits(), aSize*sizeof(uint32_t));
+			else
+			{
+				if (mRenderData != nullptr || !mFilePath.empty())
+					LogErrorLn("failed to recover bits for image '{}'", mFilePath);
+				memset(mBits.get(), 0, aSize*sizeof(uint32_t));
+			}
+		}
+	}
+
+	return mBits.get();
 }
 
-void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDrawMode)
+void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, [[maybe_unused]] int theDrawMode)
 {
-	(void)theDrawMode;
 	uint32_t src = theColor.ToInt();
 
 	uint32_t* aBits = GetBits();
@@ -1241,17 +1122,17 @@ void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDr
 			uint32_t* aDestPixels = &aBits[aRow*mWidth+theRect.mX];
 
 			for (int i = 0; i < theRect.mWidth; i++)
-			{				
+			{
 				uint32_t dest = *aDestPixels;
-								
+
 				int aDestAlpha = dest >> 24;
 				int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * oldAlpha) / 255;
-									
-				int newAlpha = 255 * oldAlpha / aNewDestAlpha;
+
+				int newAlpha = (aNewDestAlpha == 0) ? 0 : 255 * oldAlpha / aNewDestAlpha; // fully transparent: color weight is moot
 
 				int oma = 256 - newAlpha;
 
-#ifdef OPTIMIZE_SOFTWARE_DRAWING
+#ifdef PVZP_OPTIMIZE_SOFTWARE_DRAWING
 				*(aDestPixels++) = (aNewDestAlpha << 24) |
 					((((dest & 0xFF00FF) * oma + (src & 0xFF00FF) * newAlpha) >> 8) & 0xFF00FF) |
 					((((dest & 0x00FF00) * oma + (src & 0x00FF00) * newAlpha) >> 8) & 0x00FF00);
@@ -1271,15 +1152,15 @@ void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDr
 void MemoryImage::ClearRect(const Rect& theRect)
 {
 	uint32_t* aBits = GetBits();
-	
+
 	for (int aRow = theRect.mY; aRow < theRect.mY+theRect.mHeight; aRow++)
 	{
 		uint32_t* aDestPixels = &aBits[aRow*mWidth+theRect.mX];
 
 		for (int i = 0; i < theRect.mWidth; i++)
 			*aDestPixels++ = 0;
-	}	
-	
+	}
+
 	BitsChanged();
 }
 
@@ -1301,38 +1182,38 @@ void MemoryImage::AdditiveBlt(Image* theImage, int theX, int theY, const Rect& t
 
 	MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
 
-	uchar* aMaxTable = mApp->mAdd8BitMaxTable;
+	uint8_t* aMaxTable = mApp->mAdd8BitMaxTable;
 
 	if (aSrcMemoryImage != nullptr)
 	{
 		if (aSrcMemoryImage->mColorTable == nullptr)
-		{			
+		{
 			uint32_t* aSrcBits = aSrcMemoryImage->GetBits();
 
 			#define NEXT_SRC_COLOR		(*(aSrcPtr++))
-			#define SRC_TYPE			uint32_t			
+			#define SRC_TYPE			uint32_t
 
 			#include "inc_routines/MI_AdditiveBlt.inc"
 
 			#undef NEXT_SRC_COLOR
-			#undef SRC_TYPE		
+			#undef SRC_TYPE
 		}
 		else
-		{			
-			uint32_t* aColorTable = aSrcMemoryImage->mColorTable;
-			uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
+		{
+			uint32_t* aColorTable = aSrcMemoryImage->mColorTable.get();
+			uint8_t* aSrcBits = aSrcMemoryImage->mColorIndices.get();
 
 			#define NEXT_SRC_COLOR		(aColorTable[*(aSrcPtr++)])
-			#define SRC_TYPE uchar
+			#define SRC_TYPE uint8_t
 
 			#include "inc_routines/MI_AdditiveBlt.inc"
 
 			#undef NEXT_SRC_COLOR
-			#undef SRC_TYPE		
+			#undef SRC_TYPE
 		}
 
 		BitsChanged();
-	}	
+	}
 }
 
 void MemoryImage::NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
@@ -1344,7 +1225,7 @@ void MemoryImage::NormalBlt(Image* theImage, int theX, int theY, const Rect& the
 	if (aSrcMemoryImage != nullptr)
 	{
 		if (aSrcMemoryImage->mColorTable == nullptr)
-		{			
+		{
 			uint32_t* aSrcPixelsRow = ((uint32_t*) aSrcMemoryImage->GetBits()) + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
 
 			#define NEXT_SRC_COLOR		(*(aSrcPtr++))
@@ -1354,33 +1235,32 @@ void MemoryImage::NormalBlt(Image* theImage, int theX, int theY, const Rect& the
 
 			#include "inc_routines/MI_NormalBlt.inc"
 
-			#undef NEXT_SRC_COLOR	
-			#undef READ_SRC_COLOR	
-			#undef EACH_ROW			
+			#undef NEXT_SRC_COLOR
+			#undef READ_SRC_COLOR
+			#undef EACH_ROW
 		}
 		else
-		{			
-			uint32_t* aColorTable = aSrcMemoryImage->mColorTable;
-			uchar* aSrcPixelsRow = aSrcMemoryImage->mColorIndices + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+		{
+			uint32_t* aColorTable = aSrcMemoryImage->mColorTable.get();
+			uint8_t* aSrcPixelsRow = aSrcMemoryImage->mColorIndices.get() + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
 
 			#define NEXT_SRC_COLOR		(aColorTable[*(aSrcPtr++)])
 			#define READ_SRC_COLOR		(aColorTable[*(aSrcPtr)])
-			#define EACH_ROW			uchar* aSrcPtr = aSrcPixelsRow
+			#define EACH_ROW			uint8_t* aSrcPtr = aSrcPixelsRow
 
 			#include "inc_routines/MI_NormalBlt.inc"
 
-			#undef NEXT_SRC_COLOR	
-			#undef READ_SRC_COLOR	
-			#undef EACH_ROW			
+			#undef NEXT_SRC_COLOR
+			#undef READ_SRC_COLOR
+			#undef EACH_ROW
 		}
 
 		BitsChanged();
 	}
 }
 
-void MemoryImage::Blt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor, int theDrawMode, bool linearFilter)
+void MemoryImage::Blt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor, int theDrawMode, [[maybe_unused]] bool linearFilter)  // Software rendering does not use texture filtering
 {
-	(void)linearFilter;  // Software rendering does not use texture filtering
 	theImage->mDrawn = true;
 
 	DBG_ASSERTE((theColor.mRed >= 0) && (theColor.mRed <= 255));
@@ -1399,8 +1279,6 @@ void MemoryImage::Blt(Image* theImage, int theX, int theY, const Rect& theSrcRec
 	}
 }
 
-///////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
 void MemoryImage::BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode)
 {
 	theImage->mDrawn = true;
@@ -1408,8 +1286,6 @@ void MemoryImage::BltF(Image* theImage, float theX, float theY, const Rect& theS
 	BltRotated(theImage,theX,theY,theSrcRect,theClipRect,theColor,theDrawMode,0,0,0);
 }
 
-///////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
 bool MemoryImage::BltRotatedClipHelper(float &theX, float &theY, const Rect &theSrcRect, const Rect &theClipRect, double theRot, FRect &theDestRect, float theRotCenterX, float theRotCenterY)
 {
 	// Clipping Code (this used to be in Graphics::DrawImageRotated)
@@ -1446,7 +1322,7 @@ bool MemoryImage::BltRotatedClipHelper(float &theX, float &theY, const Rect &the
 
 	FRect aClipRect(theClipRect.mX,theClipRect.mY,theClipRect.mWidth,theClipRect.mHeight);
 
-	FRect aDestRect = FRect(aMinX, aMinY, aMaxX-aMinX, aMaxY-aMinY).Intersection(aClipRect);	
+	FRect aDestRect = FRect(aMinX, aMinY, aMaxX-aMinX, aMaxY-aMinY).Intersection(aClipRect);
 	if ((aDestRect.mWidth <= 0) || (aDestRect.mHeight <= 0)) // nothing to draw
 		return false;
 
@@ -1454,28 +1330,24 @@ bool MemoryImage::BltRotatedClipHelper(float &theX, float &theY, const Rect &the
 	return true;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
 bool MemoryImage::StretchBltClipHelper(const Rect &theSrcRect, const Rect &theClipRect, const Rect &theDestRect, FRect &theSrcRectOut, Rect &theDestRectOut)
 {
-	theDestRectOut = Rect(theDestRect.mX , theDestRect.mY, theDestRect.mWidth, theDestRect.mHeight).Intersection(theClipRect);	
+	theDestRectOut = Rect(theDestRect.mX , theDestRect.mY, theDestRect.mWidth, theDestRect.mHeight).Intersection(theClipRect);
 
 	double aXFactor = theSrcRect.mWidth / (double) theDestRect.mWidth;
 	double aYFactor = theSrcRect.mHeight / (double) theDestRect.mHeight;
 
-	theSrcRectOut = FRect(theSrcRect.mX + (theDestRectOut.mX - theDestRect.mX)*aXFactor, 
-				   theSrcRect.mY + (theDestRectOut.mY - theDestRect.mY)*aYFactor, 
-				   theSrcRect.mWidth + (theDestRectOut.mWidth - theDestRect.mWidth)*aXFactor, 
+	theSrcRectOut = FRect(theSrcRect.mX + (theDestRectOut.mX - theDestRect.mX)*aXFactor,
+				   theSrcRect.mY + (theDestRectOut.mY - theDestRect.mY)*aYFactor,
+				   theSrcRect.mWidth + (theDestRectOut.mWidth - theDestRect.mWidth)*aXFactor,
 				   theSrcRect.mHeight + (theDestRectOut.mHeight - theDestRect.mHeight)*aYFactor);
 
 	return theSrcRectOut.mWidth>0 && theSrcRectOut.mHeight>0;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
 bool MemoryImage::StretchBltMirrorClipHelper(const Rect &theSrcRect, const Rect &theClipRect, const Rect &theDestRect, FRect &theSrcRectOut, Rect &theDestRectOut)
 {
-	theDestRectOut = Rect(theDestRect.mX, theDestRect.mY, theDestRect.mWidth, theDestRect.mHeight).Intersection(theClipRect);	
+	theDestRectOut = Rect(theDestRect.mX, theDestRect.mY, theDestRect.mWidth, theDestRect.mHeight).Intersection(theClipRect);
 
 	double aXFactor = theSrcRect.mWidth / (double) theDestRect.mWidth;
 	double aYFactor = theSrcRect.mHeight / (double) theDestRect.mHeight;
@@ -1484,16 +1356,14 @@ bool MemoryImage::StretchBltMirrorClipHelper(const Rect &theSrcRect, const Rect 
 	int aLeftClip = theDestRectOut.mX - theDestRect.mX;
 	int aRightClip = aTotalClip-aLeftClip;
 
-	theSrcRectOut = FRect(theSrcRect.mX + (aRightClip)*aXFactor, 
-				   theSrcRect.mY + (theDestRectOut.mY - theDestRect.mY)*aYFactor, 
-				   theSrcRect.mWidth + (theDestRectOut.mWidth - theDestRect.mWidth)*aXFactor, 
+	theSrcRectOut = FRect(theSrcRect.mX + (aRightClip)*aXFactor,
+				   theSrcRect.mY + (theDestRectOut.mY - theDestRect.mY)*aYFactor,
+				   theSrcRect.mWidth + (theDestRectOut.mWidth - theDestRect.mWidth)*aXFactor,
 				   theSrcRect.mHeight + (theDestRectOut.mHeight - theDestRect.mHeight)*aYFactor);
 
 	return theSrcRectOut.mWidth>0 && theSrcRectOut.mHeight>0;
 }
 
-///////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
 void MemoryImage::BltRotated(Image* theImage, float theX, float theY, const Rect &theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY)
 {
 	theImage->mDrawn = true;
@@ -1504,13 +1374,13 @@ void MemoryImage::BltRotated(Image* theImage, float theX, float theY, const Rect
 		return;
 
 	MemoryImage* aMemoryImage = dynamic_cast<MemoryImage*>(theImage);
-	uchar* aMaxTable = mApp->mAdd8BitMaxTable;
+	uint8_t* aMaxTable = mApp->mAdd8BitMaxTable;
 
 	if (aMemoryImage != nullptr)
-	{	
+	{
 		if (aMemoryImage->mColorTable == nullptr)
-		{			
-			uint32_t* aSrcBits = aMemoryImage->GetBits() + theSrcRect.mX + theSrcRect.mY*theSrcRect.mWidth;			
+		{
+			uint32_t* aSrcBits = aMemoryImage->GetBits() + theSrcRect.mX + theSrcRect.mY*aMemoryImage->mWidth;
 
 			#define SRC_TYPE uint32_t
 			#define READ_COLOR(ptr) (*(ptr))
@@ -1528,11 +1398,11 @@ void MemoryImage::BltRotated(Image* theImage, float theX, float theY, const Rect
 			#undef READ_COLOR
 		}
 		else
-		{			
-			uint32_t* aColorTable = aMemoryImage->mColorTable;
-			uchar* aSrcBits = aMemoryImage->mColorIndices + theSrcRect.mX + theSrcRect.mY*theSrcRect.mWidth;
+		{
+			uint32_t* aColorTable = aMemoryImage->mColorTable.get();
+			uint8_t* aSrcBits = aMemoryImage->mColorIndices.get() + theSrcRect.mX + theSrcRect.mY*aMemoryImage->mWidth;
 
-			#define SRC_TYPE uchar
+			#define SRC_TYPE uint8_t
 			#define READ_COLOR(ptr) (aColorTable[*(ptr)])
 
 			if (theDrawMode == Graphics::DRAWMODE_NORMAL)
@@ -1552,23 +1422,21 @@ void MemoryImage::BltRotated(Image* theImage, float theX, float theY, const Rect
 	}
 }
 
-void MemoryImage::SlowStretchBlt(Image* theImage, const Rect& theDestRect, const FRect& theSrcRect, const Color& theColor, int theDrawMode)
+void MemoryImage::SlowStretchBlt(Image* theImage, const Rect& theDestRect, const FRect& theSrcRect, [[maybe_unused]] const Color& theColor, [[maybe_unused]] int theDrawMode)
 {
-	(void)theColor;(void)theDrawMode;
 	theImage->mDrawn = true;
 
 	// This thing was a pain to write.  I bet i could have gotten something just as good
-	// from some Graphics Gems book.	
-	
-	uint32_t* aDestEnd = GetBits() + (mWidth * mHeight);
-	(void)aDestEnd; // Unused in Release mode
+	// from some Graphics Gems book.
+
+	[[maybe_unused]] uint32_t* aDestEnd = GetBits() + (mWidth * mHeight);  // Unused in Release mode
 
 	MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
 
 	if (aSrcMemoryImage != nullptr)
 	{
 		if (aSrcMemoryImage->mColorTable == nullptr)
-		{			
+		{
 			uint32_t* aSrcBits = aSrcMemoryImage->GetBits();
 
 			#define SRC_TYPE uint32_t
@@ -1581,10 +1449,10 @@ void MemoryImage::SlowStretchBlt(Image* theImage, const Rect& theDestRect, const
 		}
 		else
 		{
-			uint32_t* aColorTable = aSrcMemoryImage->mColorTable;
-			uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
+			uint32_t* aColorTable = aSrcMemoryImage->mColorTable.get();
+			uint8_t* aSrcBits = aSrcMemoryImage->mColorIndices.get();
 
-			#define SRC_TYPE uchar
+			#define SRC_TYPE uint8_t
 			#define READ_COLOR(ptr) (aColorTable[*(ptr)])
 
 			#include "inc_routines/MI_SlowStretchBlt.inc"
@@ -1594,13 +1462,12 @@ void MemoryImage::SlowStretchBlt(Image* theImage, const Rect& theDestRect, const
 		}
 
 		BitsChanged();
-	}	
+	}
 }
 
 //TODO: Make the special version
-void MemoryImage::FastStretchBlt(Image* theImage, const Rect& theDestRect, const FRect& theSrcRect, const Color& theColor, int theDrawMode)
+void MemoryImage::FastStretchBlt(Image* theImage, const Rect& theDestRect, const FRect& theSrcRect, const Color& theColor, [[maybe_unused]] int theDrawMode)
 {
-	(void)theDrawMode;
 	theImage->mDrawn = true;
 
 	MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
@@ -1609,7 +1476,7 @@ void MemoryImage::FastStretchBlt(Image* theImage, const Rect& theDestRect, const
 	{
 		uint32_t* aDestPixelsRow = ((uint32_t*) GetBits()) + (theDestRect.mY * mWidth) + theDestRect.mX;
 		uint32_t* aSrcPixelsRow = (uint32_t*) aSrcMemoryImage->GetBits();;
-		
+
 		double aSrcY = theSrcRect.mY;
 
 		double anAddX = theSrcRect.mWidth / theDestRect.mWidth;
@@ -1621,7 +1488,7 @@ void MemoryImage::FastStretchBlt(Image* theImage, const Rect& theDestRect, const
 			{
 				double aSrcX = theSrcRect.mX;
 
-				uint32_t* aDestPixels = aDestPixelsRow;								
+				uint32_t* aDestPixels = aDestPixelsRow;
 
 				for (int x = 0; x < theDestRect.mWidth; x++)
 				{
@@ -1631,28 +1498,28 @@ void MemoryImage::FastStretchBlt(Image* theImage, const Rect& theDestRect, const
 					uint32_t src = *aSrcPixels;
 
 					uint32_t dest = *aDestPixels;
-					
-					int a = src >> 24;	
-					
+
+					int a = src >> 24;
+
 					if (a != 0)
 					{
 						int aDestAlpha = dest >> 24;
 						int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;
-											
+
 						a = 255 * a / aNewDestAlpha;
 
 						int oma = 256 - a;
-						
+
 						*(aDestPixels++) = (aNewDestAlpha << 24) |
-							((((dest & 0x0000FF) * oma) >> 8) + (((src & 0x0000FF) * a) >> 8) & 0x0000FF) |
-							((((dest & 0x00FF00) * oma) >> 8) + (((src & 0x00FF00) * a) >> 8) & 0x00FF00) |
-							((((dest & 0xFF0000) * oma) >> 8) + (((src & 0xFF0000) * a) >> 8) & 0xFF0000);
+							(((((dest & 0x0000FF) * oma) >> 8) + (((src & 0x0000FF) * a) >> 8)) & 0x0000FF) |
+							(((((dest & 0x00FF00) * oma) >> 8) + (((src & 0x00FF00) * a) >> 8)) & 0x00FF00) |
+							(((((dest & 0xFF0000) * oma) >> 8) + (((src & 0xFF0000) * a) >> 8)) & 0xFF0000);
 					}
 					else
 						aDestPixels++;
 				}
 
-				aDestPixelsRow += mWidth;				
+				aDestPixelsRow += mWidth;
 				aSrcY += anAddY;
 			}
 		}
@@ -1685,7 +1552,7 @@ void MemoryImage::BltMatrixHelper(Image* theImage, float x, float y, const SexyM
 	MemoryImage *anImage = dynamic_cast<MemoryImage*>(theImage);
 	if (anImage==nullptr)
 		return;
- 
+
 	float w2 = theSrcRect.mWidth/2.0f;
 	float h2 = theSrcRect.mHeight/2.0f;
 
@@ -1733,7 +1600,6 @@ void MemoryImage::BltTrianglesTexHelper(Image *theTexture, const TriVertex theVe
 //	if (anImage==nullptr)
 //		return;
 
-	// int aColor = theColor.ToInt(); // unused
 	for (int i=0; i<theNumTriangles; i++)
 	{
 		bool vertexColor = false;
@@ -1747,50 +1613,13 @@ void MemoryImage::BltTrianglesTexHelper(Image *theTexture, const TriVertex theVe
 			aVerts[j].mV = theVertices[i][j].v;
 			aVerts[j].mDiffuse = theVertices[i][j].color;
 
-			if (aVerts[j].mDiffuse!=0) 
+			if (aVerts[j].mDiffuse!=0)
 				vertexColor = true;
 		}
 
 		SWHelper::SWDrawShape(aVerts, 3, anImage, theColor, theDrawMode, theClipRect, theSurface, theBytePitch, thePixelFormat, blend, vertexColor);
 	}
 
-}
-
-void MemoryImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const Color& theColor, int theDrawMode, const uint8_t* theCoverage, int theCoverX, int theCoverY, int theCoverWidth, int theCoverHeight)
-{
-	(void)theDrawMode;(void)theCoverHeight;
-	uint32_t* theBits = GetBits();
-	uint32_t src = theColor.ToInt();
-	for (int i = 0; i < theSpanCount; ++i)
-	{
-		Span* aSpan = &theSpans[i];
-		int x = aSpan->mX - theCoverX;
-		int y = aSpan->mY - theCoverY;
-
-		uint32_t* aDestPixels = &theBits[aSpan->mY*mWidth + aSpan->mX];
-		const uint8_t* aCoverBits = &theCoverage[y*theCoverWidth+x];
-		for (int w = 0; w < aSpan->mWidth; ++w)
-		{
-			int cover = *aCoverBits++ + 1;
-			int a = (cover * theColor.mAlpha) >> 8;
-			int oma;
-			uint32_t dest = *aDestPixels;
-							
-			if (a > 0)
-			{
-				int aDestAlpha = dest >> 24;
-				int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;
-				
-				a = 255 * a / aNewDestAlpha;
-				oma = 256 - a;
-				*(aDestPixels++) = (aNewDestAlpha << 24) |
-					((((dest & 0x0000FF) * oma + (src & 0x0000FF) * a) >> 8) & 0x0000FF) |
-					((((dest & 0x00FF00) * oma + (src & 0x00FF00) * a) >> 8) & 0x00FF00) |
-					((((dest & 0xFF0000) * oma + (src & 0xFF0000) * a) >> 8) & 0xFF0000);
-			}
-		}
-	}
-	BitsChanged();
 }
 
 void MemoryImage::BltTrianglesTex(Image *theTexture, const TriVertex theVertices[][3], int theNumTriangles, const Rect& theClipRect, const Color &theColor, int theDrawMode, float tx, float ty, bool blend)
@@ -1811,7 +1640,7 @@ void MemoryImage::BltTrianglesTex(Image *theTexture, const TriVertex theVertices
 bool MemoryImage::Palletize()
 {
 	CommitBits();
-	
+
 	if (mColorTable != nullptr)
 		return true;
 
@@ -1820,27 +1649,21 @@ bool MemoryImage::Palletize()
 	if (mBits == nullptr)
 		return false;
 
-	mColorIndices = new uchar[mWidth*mHeight];
-	mColorTable = new uint32_t[256];
+	mColorIndices = std::make_unique<uint8_t[]>(mWidth*mHeight);
+	mColorTable = std::make_unique<uint32_t[]>(256);
 
-	if (!Quantize8Bit(mBits, mWidth, mHeight, mColorIndices, mColorTable))
+	if (!Quantize8Bit(mBits.get(), mWidth, mHeight, mColorIndices.get(), mColorTable.get()))
 	{
-		delete [] mColorIndices;
-		mColorIndices = nullptr;
-
-		delete [] mColorTable;
-		mColorTable = nullptr;
+		mColorIndices.reset();
+		mColorTable.reset();
 
 		mWantPal = false;
 
 		return false;
 	}
-	
-	delete [] mBits;
-	mBits = nullptr;
 
-	delete [] mNativeAlphaData;
-	mNativeAlphaData = nullptr;
+	mBits.reset();
+	mNativeAlphaData.reset();
 
 	mWantPal = true;
 

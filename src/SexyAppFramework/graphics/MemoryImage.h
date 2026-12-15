@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,13 +22,16 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __MEMORYIMAGE_H__
-#define __MEMORYIMAGE_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_GRAPHICS_MEMORYIMAGE_H
+#define PVZP_SEXYAPPFRAMEWORK_GRAPHICS_MEMORYIMAGE_H
+
+#include <memory>
+#include <cstdint>
 
 #include "Image.h"
 
-#define OPTIMIZE_SOFTWARE_DRAWING
-#ifdef OPTIMIZE_SOFTWARE_DRAWING
+#define PVZP_OPTIMIZE_SOFTWARE_DRAWING
+#ifdef PVZP_OPTIMIZE_SOFTWARE_DRAWING
 extern bool gOptimizeSoftwareDrawing;
 #endif
 
@@ -39,57 +42,58 @@ const uint32_t MEMORYCHECK_ID = 0x4BEEFADE;
 
 class NativeDisplay;
 class SexyAppBase;
+struct TextureData;
 
 class MemoryImage : public Image
 {
 public:
-	uint32_t*				mBits;
+	std::unique_ptr<uint32_t[]>		mBits;
 	int						mBitsChangedCount;
-	void*					mRenderData;
+	TextureData*			mRenderData;
 	uint32_t				mRenderFlags;	// see GLInterface.h for possible values
 
-	uint32_t*				mColorTable;	
-	uchar*					mColorIndices;
-	
+	std::unique_ptr<uint32_t[]>		mColorTable;
+	std::unique_ptr<uint8_t[]>		mColorIndices;
+
 	bool					mForcedMode;
 	bool					mHasTrans;
 	bool					mHasAlpha;
 	bool					mIsVolatile;
 	bool					mPurgeBits;
 	bool					mWantPal;
-	
-	uint32_t*				mNativeAlphaData;
-	uchar*					mRLAlphaData;
-	uchar*					mRLAdditiveData;	
+
+	std::unique_ptr<uint32_t[]>		mNativeAlphaData;
+	std::unique_ptr<uint8_t[]>		mRLAlphaData;
+	std::unique_ptr<uint8_t[]>		mRLAdditiveData;
 
 	bool					mBitsChanged;
 	SexyAppBase*			mApp;
-	
+	uint32_t				mAlphaComposeColor;
+
 private:
 	void					Init();
 
 public:
 	virtual void*			GetNativeAlphaData(NativeDisplay *theNative);
-	virtual uchar*			GetRLAlphaData();
-	virtual uchar*			GetRLAdditiveData(NativeDisplay *theNative);
+	virtual uint8_t*			GetRLAlphaData();
+	virtual uint8_t*			GetRLAdditiveData(NativeDisplay *theNative);
 	virtual void			PurgeBits();
+	void					DiscardReloadableBits();
 	virtual void			DeleteSWBuffers();
-	virtual void			Delete3DBuffers();	
+	virtual void			Delete3DBuffers();
 	virtual void			DeleteExtraBuffers();
 	virtual void			ReInit();
 
 	virtual void			BitsChanged();
 	virtual void			CommitBits();
-	
-	virtual void			DeleteNativeData();	
+
+	virtual void			DeleteNativeData();
 
 	void					NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
 	void					AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
 
 	void					NormalDrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor);
 	void					AdditiveDrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor);
-
-	void					NormalDrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor);
 
 	void					SlowStretchBlt(Image* theImage, const Rect& theDestRect, const FRect& theSrcRect, const Color& theColor, int theDrawMode);
 	void					FastStretchBlt(Image* theImage, const Rect& theDestRect, const FRect& theSrcRect, const Color& theColor, int theDrawMode);
@@ -98,9 +102,6 @@ public:
 	bool					StretchBltMirrorClipHelper(const Rect &theSrcRect, const Rect &theClipRect, const Rect &theDestRect, FRect &theSrcRectOut, Rect &theDestRectOut);
 	void					BltMatrixHelper(Image* theImage, float x, float y, const SexyMatrix3 &theMatrix, const Rect& theClipRect, const Color& theColor, int theDrawMode, const Rect &theSrcRect, void *theSurface, int theBytePitch, int thePixelFormat, bool blend);
 	void					BltTrianglesTexHelper(Image *theTexture, const TriVertex theVertices[][3], int theNumTriangles, const Rect &theClipRect, const Color &theColor, int theDrawMode, void *theSurface, int theBytePitch, int thePixelFormat, float tx, float ty, bool blend);
-
-	void					FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const Color& theColor, int theDrawMode, const uint8_t* theCoverage, int theCoverX, int theCoverY, int theCoverWidth, int theCoverHeight) override;
-
 
 public:
 	MemoryImage();
@@ -111,13 +112,13 @@ public:
 
 	virtual void			Clear();
 	virtual void			SetBits(uint32_t* theBits, int theWidth, int theHeight, bool commitBits = true);
+	void					AdoptBits(std::unique_ptr<uint32_t[]>&& theBits, int theWidth, int theHeight, bool commitBits = true);
 	virtual void			Create(int theWidth, int theHeight);
-	virtual uint32_t*		GetBits();	
-	
+	virtual uint32_t*		GetBits();
+
 	void					FillRect(const Rect& theRect, const Color& theColor, int theDrawMode) override;
 	void					ClearRect(const Rect& theRect) override;
 	void					DrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode) override;
-	void					DrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode) override;
 
 	void					Blt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor, int theDrawMode, bool linearFilter = true) override;
 	void					BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode) override;
@@ -127,11 +128,11 @@ public:
 	void					BltTrianglesTex(Image *theTexture, const TriVertex theVertices[][3], int theNumTriangles, const Rect& theClipRect, const Color &theColor, int theDrawMode, float tx, float ty, bool blend) override;
 
 	virtual void			SetImageMode(bool hasTrans, bool hasAlpha);
-	virtual void			SetVolatile(bool isVolatile);	
+	virtual void			SetVolatile(bool isVolatile);
 
 	virtual bool			Palletize();
 };
 
 }
 
-#endif //__MEMORYIMAGE_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_GRAPHICS_MEMORYIMAGE_H

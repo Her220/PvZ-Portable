@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,10 +22,11 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __IMAGELIB_H__
-#define __IMAGELIB_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_IMAGELIB_IMAGELIB_H
+#define PVZP_SEXYAPPFRAMEWORK_IMAGELIB_IMAGELIB_H
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace ImageLib
@@ -36,7 +37,7 @@ class Image
 public:
 	int						mWidth;
 	int						mHeight;
-	uint32_t*				mBits;
+	std::unique_ptr<uint32_t[]>	mBits;
 
 public:
 	Image();
@@ -50,16 +51,11 @@ public:
 bool WriteJPEGImage(const std::string& theFileName, Image* theImage);
 bool WritePNGImage(const std::string& theFileName, Image* theImage);
 bool WriteTGAImage(const std::string& theFileName, Image* theImage);
-extern int gAlphaComposeColor;
 extern bool gAutoLoadAlpha;
 extern bool gIgnoreJPEG2000Alpha;  // I've noticed alpha in jpeg2000's that shouldn't have alpha so this defaults to true
 
-Image* GetImage(const std::string& theFileName, bool lookForAlphaImage = true);
-
-//void InitJPEG2000();
-//void CloseJPEG2000();
-//void SetJ2KCodecKey(const std::string& theKey);
+Image* GetImage(const std::string& theFileName, bool lookForAlphaImage = true, uint32_t theAlphaComposeColor = 0xFFFFFF);
 
 }
 
-#endif //__IMAGELIB_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_IMAGELIB_IMAGELIB_H

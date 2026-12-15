@@ -19,13 +19,12 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __LAWNDIALOG_H__
-#define __LAWNDIALOG_H__
+#ifndef PVZP_LAWN_WIDGET_LAWNDIALOG_H
+#define PVZP_LAWN_WIDGET_LAWNDIALOG_H
 
-#include "../../Sexy.TodLib/TodCommon.h"
+#include "../../PvzpLib/PvzpCommon.h"
 #include "widget/Dialog.h"
-
-constexpr const int DIALOG_HEADER_OFFSET = 45;
+#include <memory>
 
 class LawnApp;
 class LawnDialog;
@@ -34,9 +33,9 @@ class LawnStoneButton;
 class ReanimationWidget;
 namespace Sexy
 {
-	class Checkbox;
-	class DialogButton;
-	class CheckboxListener;
+class Checkbox;
+class DialogButton;
+class CheckboxListener;
 }
 
 //using namespace std;
@@ -45,17 +44,17 @@ using namespace Sexy;
 class ReanimationWidget : public Widget
 {
 public:
-    LawnApp*				mApp;
-    Reanimation*			mReanim;
-    LawnDialog*				mLawnDialog;
-    float					mPosX;
-    float					mPosY;
+	LawnApp*				mApp;
+	Reanimation*			mReanim;
+	LawnDialog*				mLawnDialog;
+	float					mPosX;
+	float					mPosY;
 
 public:
 	ReanimationWidget();
 	~ReanimationWidget() override;
 
-	/*inline*/ void			Dispose();
+	void			Dispose();
 	void					Draw(Graphics*) override;
 	void					Update() override;
 	void					AddReanimation(float x, float y, ReanimationType theReanimationType);
@@ -66,10 +65,10 @@ class LawnDialog : public Dialog
 public:
 	LawnApp*				mApp;
 	int						mButtonDelay;
-	ReanimationWidget*		mReanimation;
+	std::unique_ptr<ReanimationWidget>	mReanimation;
 	bool					mDrawStandardBack;
-	LawnStoneButton*		mLawnYesButton;
-	LawnStoneButton*		mLawnNoButton;
+	std::unique_ptr<LawnStoneButton>	mLawnYesButton;
+	std::unique_ptr<LawnStoneButton>	mLawnNoButton;
 	bool					mTallBottom;
 	bool					mVerticalCenterText;
 
@@ -84,7 +83,6 @@ public:
 	void					Update() override;
 	void					ButtonPress(int theId) override;
 	void					ButtonDepress(int theId) override;
-	virtual void			CheckboxChecked();
 	void					KeyDown(KeyCode theKey) override;
 	void					AddedToManager(WidgetManager* theWidgetManager) override;
 	void					RemovedFromManager(WidgetManager* theWidgetManager) override;
@@ -96,12 +94,13 @@ public:
 class GameOverDialog : public LawnDialog
 {
 public:
-	DialogButton*			mMenuButton;
+	std::unique_ptr<DialogButton>	mMenuButton;
 
 public:
 	GameOverDialog(const std::string& theMessage, bool theShowChallengeName);
 	~GameOverDialog() override;
 
+	void					KeyDown(KeyCode theKey) override;
 	void					ButtonDepress(int theId) override;
 	void					AddedToManager(WidgetManager* theWidgetManager) override;
 	void					RemovedFromManager(WidgetManager* theWidgetManager) override;

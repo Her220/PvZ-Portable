@@ -19,45 +19,45 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __TOOLTIPWIDGET_H__ 
-#define __TOOLTIPWIDGET_H__
+#ifndef PVZP_LAWN_TOOLTIPWIDGET_H
+#define PVZP_LAWN_TOOLTIPWIDGET_H
 
 #include "../SexyAppFramework/Common.h"
 namespace Sexy
 {
-    class Graphics;
+class Graphics;
 }
 
 class ToolTipWidget
 {
 public:
-    std::string			mTitle;
-    std::string			mLabel;
-    std::string			mWarningText;
-    int                 mX;
-    int                 mY;
-    int                 mWidth;
-    int                 mHeight;
-    bool                mVisible;
-    bool                mCenter;
-    int                 mMinLeft;
-    int                 mMaxBottom;
-    int                 mGetsLinesWidth;
-    int                 mWarningFlashCounter;
-    int                 mMaxLinesWidth;         // max line width override (0 = auto)
+	std::string			mTitle;
+	std::string			mLabel;
+	std::string			mWarningText;
+	int                 mX;
+	int                 mY;
+	int                 mWidth;
+	int                 mHeight;
+	bool                mVisible;
+	bool                mCenter;
+	int                 mMinLeft;
+	int                 mMaxBottom;
+	int                 mGetsLinesWidth;
+	int                 mWarningFlashCounter;
+	int                 mMaxLinesWidth;         // max line width override (0 = auto)
 
 public:
-    ToolTipWidget();
+	ToolTipWidget();
 
-    void                Draw(Sexy::Graphics* g);
-    void                SetLabel(const std::string& theLabel);
-    void                SetTitle(const std::string& theTitle);
-    void                SetWarningText(const std::string& theWarningText);
-    void                CalculateSize();
-    void                GetLines(std::vector<std::string>& theLines);
-    inline void         FlashWarning() { mWarningFlashCounter = 70; }
-    inline void         Update() { if (mWarningFlashCounter > 0) mWarningFlashCounter--; }
-    inline void         SetPosition(int theX, int theY) { mX = theX; mY = theY; }
+	void                Draw(Sexy::Graphics* g);
+	void                SetLabel(std::string_view theLabel);
+	void                SetTitle(std::string_view theTitle);
+	void                SetWarningText(std::string_view theWarningText);
+	void                CalculateSize();
+	void                GetLines(std::vector<std::string_view>& theLines);
+	inline void         FlashWarning() { mWarningFlashCounter = 70; }
+	inline void         Update() { if (mWarningFlashCounter > 0) mWarningFlashCounter--; }
+	inline void         SetPosition(int theX, int theY) { mX = theX; mY = theY; }
 };
 
 #endif

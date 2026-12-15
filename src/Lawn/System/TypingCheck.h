@@ -19,8 +19,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __TYPINGCHECK_H__
-#define __TYPINGCHECK_H__
+#ifndef PVZP_LAWN_SYSTEM_TYPINGCHECK_H
+#define PVZP_LAWN_SYSTEM_TYPINGCHECK_H
 
 #include <string>
 #include "misc/KeyCodes.h"
@@ -33,12 +33,12 @@ protected:
 
 public:
 	TypingCheck() : mPhrase() { }
-	TypingCheck(const std::string& thePhrase);
+	TypingCheck(std::string_view thePhrase);
 
-	void			SetPhrase(const std::string& thePhrase);
-	/*inline*/ void	AddKeyCode(Sexy::KeyCode theKeyCode);
+	void			SetPhrase(std::string_view thePhrase);
+	void	AddKeyCode(Sexy::KeyCode theKeyCode);
 	void			AddChar(char theChar);
-	/*inline*/ bool	Check();
+	bool	Check();
 	bool			Check(Sexy::KeyCode theKeyCode);
 };
 

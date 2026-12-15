@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __CHECKBOX_H__
-#define __CHECKBOX_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_WIDGET_CHECKBOX_H
+#define PVZP_SEXYAPPFRAMEWORK_WIDGET_CHECKBOX_H
 
 #include "Widget.h"
 
@@ -34,7 +34,7 @@ class CheckboxListener;
 class Image;
 
 class Checkbox : public Widget
-{	
+{
 protected:
 	CheckboxListener*		mListener;
 
@@ -67,4 +67,4 @@ public:
 
 }
 
-#endif //__CHECKBOX_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_WIDGET_CHECKBOX_H

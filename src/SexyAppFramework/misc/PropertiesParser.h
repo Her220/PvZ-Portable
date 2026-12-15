@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -23,10 +23,11 @@
  */
 
 #ifndef __SEXYAPPFRAMEWORK_NO_PROPERTIES_PARSER__
-#ifndef __PROPERTIESPARSER_H__
-#define __PROPERTIESPARSER_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_MISC_PROPERTIESPARSER_H
+#define PVZP_SEXYAPPFRAMEWORK_MISC_PROPERTIESPARSER_H
 
 #include "SexyAppBase.h"
+#include <memory>
 
 namespace Sexy
 {
@@ -37,7 +38,7 @@ class PropertiesParser
 {
 public:
 	SexyAppBase*			mApp;
-	XMLParser*				mXMLParser;
+	std::unique_ptr<XMLParser>	mXMLParser;
 	std::string				mError;
 	bool					mHasFailed;
 
@@ -60,6 +61,6 @@ public:
 
 }
 
-#endif //__PROPERTIESPARSER_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_MISC_PROPERTIESPARSER_H
 
 #endif // __SEXYAPPFRAMEWORK_NO_PROPERTIES_PARSER__

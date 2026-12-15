@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __SEXYAPP_H__
-#define __SEXYAPP_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_SEXYAPP_H
+#define PVZP_SEXYAPPFRAMEWORK_SEXYAPP_H
 
 #include "SexyAppBase.h"
 
@@ -32,11 +32,11 @@ namespace Sexy
 
 class SexyApp : public SexyAppBase
 {
-public:	
+public:
 	int						mBuildNum;
-	std::string				mBuildDate;
+	std::string				mCommitDate;
 
-	std::string				mUserName;	
+	std::string				mUserName;
 
 public:
 	void					UpdateFrames() override;
@@ -53,12 +53,11 @@ public:
 	void					Init() override;
 	void					PreTerminate() override;
 
-	void					HandleCmdLineParam(const std::string& theParamName, const std::string& theParamValue) override;
-	std::string				GetGameSEHInfo() override;
+	void					HandleCmdLineParam(std::string_view theParamName, std::string_view theParamValue) override;
 };
 
 extern SexyApp* gSexyApp;
 
 };
 
-#endif //__SEXYAPP_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_SEXYAPP_H

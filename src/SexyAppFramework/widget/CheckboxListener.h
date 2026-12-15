@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,8 +22,8 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __CHECKBOX_LISTENER__
-#define __CHECKBOX_LISTENER__
+#ifndef PVZP_SEXYAPPFRAMEWORK_WIDGET_CHECKBOXLISTENER_H
+#define PVZP_SEXYAPPFRAMEWORK_WIDGET_CHECKBOXLISTENER_H
 
 namespace Sexy
 {
@@ -36,4 +36,4 @@ public:
 
 }
 
-#endif //__CHECKBOX_LISTENER__
+#endif //PVZP_SEXYAPPFRAMEWORK_WIDGET_CHECKBOXLISTENER_H

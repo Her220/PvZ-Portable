@@ -1,10 +1,7 @@
 /*
- * Portions of this file are based on the PopCap Games Framework
- * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
- * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
+ * SPDX-License-Identifier: LGPL-3.0-or-later
  *
  * This file is part of PvZ-Portable.
  *
@@ -22,14 +19,18 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <emscripten.h>
 #include <emscripten/html5.h>
+
+#include <memory>
+#include <utility>
 
 #include "SexyAppBase.h"
 #include "graphics/GLInterface.h"
 #include "graphics/GLImage.h"
 #include "widget/WidgetManager.h"
+#include "misc/Log.h"
 
 using namespace Sexy;
 
@@ -45,9 +46,15 @@ void SexyAppBase::MakeWindow()
 	}
 	else
 	{
-		SDL_Init(SDL_INIT_VIDEO);
+		SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
 
-		Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN;
+		if (!SDL_Init(SDL_INIT_VIDEO))
+		{
+			Sexy::LogErrorLn("Failed to initialize SDL video: {}", SDL_GetError());
+			return;
+		}
+
+		SDL_WindowFlags winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
 
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
@@ -56,37 +63,36 @@ void SexyAppBase::MakeWindow()
 		SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
 		SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
 
-		mWindow = (void*)SDL_CreateWindow(
-			mTitle.c_str(),
-			SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-			mWidth * IMG_DOWNSCALE, mHeight * IMG_DOWNSCALE, winFlags);
+		SDLWindowPtr window(SDL_CreateWindow(mTitle.c_str(), mWidth, mHeight, winFlags), &SDL_DestroyWindow);
+		SDLGLContextPtr context(nullptr, &SDL_GL_DestroyContext);
 
-		if (mWindow)
-			mContext = (void*)SDL_GL_CreateContext((SDL_Window*)mWindow);
+		if (window)
+			context.reset(SDL_GL_CreateContext(window.get()));
 
-		if (!mContext)
+		if (!context)
 		{
-			if (mWindow) { SDL_DestroyWindow((SDL_Window*)mWindow); mWindow = nullptr; }
-			fprintf(stderr, "Failed to create WebGL context.\n");
+			Sexy::LogErrorLn("Failed to create WebGL context: {}", SDL_GetError());
 			return;
 		}
 
-		SDL_GL_SetSwapInterval(0);
+		SDL_GL_SetSwapInterval(1);
+
+		mWindow = std::move(window);
+		mContext = std::move(context);
 	}
 
 	if (mGLInterface == nullptr)
 	{
-		mGLInterface = new GLInterface(this);
+		mGLInterface = std::make_unique<GLInterface>(this);
 		if (!InitGLInterface())
 		{
-			delete mGLInterface;
 			mGLInterface = nullptr;
 			return;
 		}
 	}
 
 	bool isActive = mActive;
-	mActive = !!(SDL_GetWindowFlags((SDL_Window*)mWindow) & SDL_WINDOW_INPUT_FOCUS);
+	mActive = !!(SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_INPUT_FOCUS);
 
 	mPhysMinimized = false;
 	if (mMinimized)
@@ -98,7 +104,7 @@ void SexyAppBase::MakeWindow()
 		isActive = mActive;
 		RehupFocus();
 	}
-	
+
 	if (isActive != mActive)
 		RehupFocus();
 

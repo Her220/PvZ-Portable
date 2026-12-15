@@ -1,7 +1,7 @@
 /*
  * Portions of this file are based on the PopCap Games Framework
  * Copyright (C) 2005-2009 PopCap Games, Inc.
- * 
+ *
  * Copyright (C) 2026 Zhou Qiankang <wszqkzqk@qq.com>
  *
  * SPDX-License-Identifier: LGPL-3.0-or-later AND LicenseRef-PopCap
@@ -22,57 +22,84 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef __PAKINTERFACE_H__
-#define __PAKINTERFACE_H__
+#ifndef PVZP_SEXYAPPFRAMEWORK_PAKLIB_PAKINTERFACE_H
+#define PVZP_SEXYAPPFRAMEWORK_PAKLIB_PAKINTERFACE_H
 
-#include <map>
+#include <unordered_map>
 #include <list>
 #include <string>
 #include <string_view>
 #include <cstdint>
+#include <cstdio>
+#include <mutex>
+#include <memory>
+#include <array>
+#include <span>
+#include "FileSystem.h"
 
 class PakCollection;
 
-// [定义]资源包文件：包含了若干游戏资源的 .pak 文件。例如：main.pak
-// [定义]资源文件：资源包文件中的一项具体资源的文件。例如：zombie_falling_1.ogg
+// a .pak file (e.g. main.pak) packs individual resource files (e.g. zombie_falling_1.ogg)
 
-// ====================================================================================================
-// ★ 一个 PakRecord 实例对应资源包内的一个资源文件的数据，包括文件名，地址，大小等信息
-// ====================================================================================================
+// a PakRecord describes one resource file inside a pak: name, position, size, etc.
 class PakRecord
 {
 public:
-	PakCollection*			mCollection;			//+0x0：指向该资源文件所在的资源包的 PakCollection
-	std::string				mFileName;				//+0x4：资源文件的名称及路径（路径从 .pak 开始），例如 sounds\zombie_falling_1.ogg
-	int64_t				mFileTime;				//+0x20：八字节型的资源文件的时间戳
-	int						mStartPos;				//+0x28：该资源文件在资源包中的位置（即在 mCollection->mDataPtr 中的偏移量）
-	int						mSize;					//+0x2C：资源文件的大小，单位为 Byte（字节数）
+	PakCollection*			mCollection;			//+0x0
+	std::string				mFileName;				//+0x4: path inside the pak, e.g. sounds\zombie_falling_1.ogg
+	int64_t				mFileTime;				//+0x20: timestamp
+	int						mStartPos;				//+0x28: offset of the file data in the pak file
+	int						mSize;					//+0x2C: size in bytes
 };
 
-typedef std::map<std::string, PakRecord> PakRecordMap;
+typedef std::unordered_map<std::string, PakRecord, Sexy::CaseInsensitiveHash, Sexy::CaseInsensitiveEqual> PakRecordMap;
 
-// ====================================================================================================
-// ★ 一个 PakCollection 实例对应一个 pak 资源包在内存中的映射文件
-// ====================================================================================================
+// a PakCollection represents one pak file's storage
 class PakCollection
 {
 public:
-	//HANDLE					mFileHandle;
-	//HANDLE					mMappingHandle;
-	void*						mDataPtr;				//+0x8：资源包中的所有数据
+#ifdef PVZP_LOW_MEMORY
+	FILE*						mFileHandle;
+	std::mutex					mFileMutex;
+	long						mFilePos = 0;
+
+	explicit PakCollection(FILE* theFileHandle) : mFileHandle(theFileHandle) {}
+
+	~PakCollection() { fclose(mFileHandle); }
+
+	size_t ReadAt(void* thePtr, int theOffset, int theSize)
+	{
+		std::scoped_lock aLock(mFileMutex);
+		if (mFilePos != theOffset && fseek(mFileHandle, theOffset, SEEK_SET) != 0)
+			return 0;
+		size_t aRead = fread(thePtr, 1, theSize, mFileHandle);
+		mFilePos = theOffset + static_cast<long>(aRead);
+		for (auto& aByte : std::span{static_cast<uint8_t*>(thePtr), aRead})
+			aByte ^= 0xF7;
+		return aRead;
+	}
+#else
+	void*						mDataPtr;				//+0x8: raw bytes of the whole pak
 
 	explicit PakCollection(size_t size) { mDataPtr = malloc(size); }
 
 	~PakCollection() { free(mDataPtr); }
+#endif
 };
 
 typedef std::list<PakCollection> PakCollectionList;
 
 struct PFILE
 {
-	PakRecord*				mRecord;
+	const PakRecord*		mRecord;
 	int						mPos;
 	FILE*					mFP;
+#ifdef PVZP_LOW_MEMORY
+	static constexpr int	BUFFER_SIZE = 8192;
+	std::array<uint8_t, BUFFER_SIZE>	mBuffer;
+	int						mBufferStart;
+	int						mBufferLen;
+#endif
 };
 
 class PakInterfaceBase
@@ -85,15 +112,13 @@ public:
 	virtual size_t			FRead(void* thePtr, int theElemSize, int theCount, PFILE* theFile) = 0;
 	virtual int				FGetC(PFILE* theFile) = 0;
 	virtual int				UnGetC(int theChar, PFILE* theFile) = 0;
-	virtual char*			FGetS(char* thePtr, int theSize, PFILE* theFile) = 0;
-	virtual int				FEof(PFILE* theFile) = 0;
 };
 
 class PakInterface : public PakInterfaceBase
 {
 public:
-	PakCollectionList		mPakCollectionList;		//+0x4：通过 AddPakFile() 添加的各个资源包的内存映射文件数据的链表
-	PakRecordMap			mPakRecordMap;			//+0x10：所有已添加的资源包中的所有资源文件的、从文件名到文件数据的映射容器
+	PakCollectionList		mPakCollectionList;		//+0x4: data of every pak added via AddPakFile()
+	PakRecordMap			mPakRecordMap;			//+0x10: maps every resource file name to its record
 
 	static std::string		NormalizePakPath(std::string_view theFileName);
 
@@ -103,6 +128,8 @@ public:
 	~PakInterface();
 
 	bool					AddPakFile(const std::string& theFileName);
+	const PakRecord*		FindRecord(std::string_view theFileName) const;
+	bool					Contains(std::string_view theFileName) const { return FindRecord(theFileName) != nullptr; }
 	PFILE*					FOpen(const char* theFileName, const char* theAccess) override;
 	int						FClose(PFILE* theFile) override;
 	int						FSeek(PFILE* theFile, long theOffset, int theOrigin) override;
@@ -110,15 +137,25 @@ public:
 	size_t					FRead(void* thePtr, int theElemSize, int theCount, PFILE* theFile) override;
 	int						FGetC(PFILE* theFile) override;
 	int						UnGetC(int theChar, PFILE* theFile) override;
-	char*					FGetS(char* thePtr, int theSize, PFILE* theFile) override;
-	int						FEof(PFILE* theFile) override;
 
 };
 
 extern PakInterface* gPakInterface;
 
+struct PFileCloser
+{
+	void operator()(PFILE* theFile) const noexcept { gPakInterface->FClose(theFile); }
+};
+
+using PFilePtr = std::unique_ptr<PFILE, PFileCloser>;
+
+inline PFilePtr OpenPakFile(const char* theFileName, const char* theAccess)
+{
+	return PFilePtr(gPakInterface->FOpen(theFileName, theAccess));
+}
+
 [[maybe_unused]]
-static PFILE* p_fopen(const char* theFileName, const char* theAccess) 
+static PFILE* p_fopen(const char* theFileName, const char* theAccess)
 {
 	return gPakInterface->FOpen(theFileName, theAccess);
 }
@@ -148,14 +185,6 @@ static size_t p_fread(void* thePtr, int theSize, int theCount, PFILE* theFile)
 }
 
 [[maybe_unused]]
-static size_t p_fwrite(const void* thePtr, int theSize, int theCount, PFILE* theFile)
-{
-	if (theFile->mFP == nullptr)
-		return 0;
-	return fwrite(thePtr, theSize, theCount, theFile->mFP);
-}
-
-[[maybe_unused]]
 static int p_fgetc(PFILE* theFile)
 {
 	return gPakInterface->FGetC(theFile);
@@ -167,16 +196,12 @@ static int p_ungetc(int theChar, PFILE* theFile)
 	return gPakInterface->UnGetC(theChar, theFile);
 }
 
-[[maybe_unused]]
-static char* p_fgets(char* thePtr, int theSize, PFILE* theFile)
+namespace Sexy
 {
-	return gPakInterface->FGetS(thePtr, theSize, theFile);
+class Buffer;
+
+bool ReadAssetFile(const std::string& theFileName, Buffer* theBuffer);
+bool ReadAssetString(const std::string& theFileName, std::string* theString);
 }
 
-[[maybe_unused]]
-static int p_feof(PFILE* theFile)
-{
-	return gPakInterface->FEof(theFile);
-}
-
-#endif //__PAKINTERFACE_H__
+#endif //PVZP_SEXYAPPFRAMEWORK_PAKLIB_PAKINTERFACE_H

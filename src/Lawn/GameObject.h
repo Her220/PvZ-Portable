@@ -19,12 +19,15 @@
  * along with PvZ-Portable. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#pragma once
+#ifndef PVZP_LAWN_GAMEOBJECT_H
+#define PVZP_LAWN_GAMEOBJECT_H
 
 #include <cstdint>
 
-#include "../ConstEnums.h"
-#include "../SexyAppFramework/graphics/Graphics.h"
+namespace Sexy
+{
+class Graphics;
+}
 
 using namespace Sexy;
 
@@ -36,17 +39,19 @@ class GameObject
 public:
 	LawnApp*                        mApp;
 	Board*                          mBoard;
-    int32_t                         mX;
-    int32_t                         mY;
-    int32_t                         mWidth;
-    int32_t                         mHeight;
-    bool                            mVisible;
-    int32_t                         mRow;
-    int32_t                         mRenderOrder;
+	int32_t                         mX;
+	int32_t                         mY;
+	int32_t                         mWidth;
+	int32_t                         mHeight;
+	bool                            mVisible;
+	int32_t                         mRow;
+	int32_t                         mRenderOrder;
 
 public:
-    /*inline*/                      GameObject();
-    /*inline*/ bool                 BeginDraw(Graphics* g);
-    /*inline*/ void                 EndDraw(Graphics* g);
-    /*inline*/ void                 MakeParentGraphicsFrame(Graphics* g);
+	GameObject();
+	bool                 BeginDraw(Graphics* g);
+	void                 EndDraw(Graphics* g);
+	void                 MakeParentGraphicsFrame(Graphics* g);
 };
+
+#endif
