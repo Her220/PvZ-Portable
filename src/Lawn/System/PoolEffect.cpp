@@ -224,7 +224,7 @@ void PoolEffect::PoolEffectDraw(Sexy::Graphics* g, bool theIsNight)
 						pVert->u = aOffsetArray[2][aIndexX][aIndexY][0] + aIndexX / 15.0f;
 						pVert->v = aOffsetArray[2][aIndexX][aIndexY][1] + aIndexY / 5.0f;
 						//use correct colors depending on the scene
-						if (!g->mClipRect.Contains(pVert->x, pVert->y))
+						if (!g->mClipRect.Contains(pVert->x + g->mTransX, pVert->y + g->mTransY)) // el recorte esta en coordenadas absolutas
 						{
 							pVert->color = 0x00FFFFFFUL;
 						}
@@ -249,7 +249,7 @@ void PoolEffect::PoolEffectDraw(Sexy::Graphics* g, bool theIsNight)
 						pVert->y = aIndexY * aGridSquareY + 279.0f;
 						pVert->u = aOffsetArray[aLayer][aIndexX][aIndexY][0] + aIndexX / 15.0f;
 						pVert->v = aOffsetArray[aLayer][aIndexX][aIndexY][1] + aIndexY / 5.0f;
-						if (!g->mClipRect.Contains(pVert->x, pVert->y))
+						if (!g->mClipRect.Contains(pVert->x + g->mTransX, pVert->y + g->mTransY)) // el recorte esta en coordenadas absolutas
 						{
 							pVert->color = 0x00FFFFFFUL;
 						}

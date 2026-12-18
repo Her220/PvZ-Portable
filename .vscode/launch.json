@@ -2,11 +2,107 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Jugar PvZ (Debug)",
+      "name": "Jugar PvZ 19.5:9 (S24 Ultra)",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
       "cwd": "${workspaceFolder}/build/Debug",
+      "environment": [
+        {
+          "name": "PVZ_ASPECT",
+          "value": "19.5:9"
+        }
+      ],
+      "preLaunchTask": "Compilar PvZ (Debug)",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Jugar PvZ 16:9",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
+      "cwd": "${workspaceFolder}/build/Debug",
+      "environment": [
+        {
+          "name": "PVZ_ASPECT",
+          "value": "16:9"
+        }
+      ],
+      "preLaunchTask": "Compilar PvZ (Debug)",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Jugar PvZ 18:9",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
+      "cwd": "${workspaceFolder}/build/Debug",
+      "environment": [
+        {
+          "name": "PVZ_ASPECT",
+          "value": "18:9"
+        }
+      ],
+      "preLaunchTask": "Compilar PvZ (Debug)",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Jugar PvZ 20:9",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
+      "cwd": "${workspaceFolder}/build/Debug",
+      "environment": [
+        {
+          "name": "PVZ_ASPECT",
+          "value": "20:9"
+        }
+      ],
+      "preLaunchTask": "Compilar PvZ (Debug)",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Jugar PvZ 21:9",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
+      "cwd": "${workspaceFolder}/build/Debug",
+      "environment": [
+        {
+          "name": "PVZ_ASPECT",
+          "value": "21:9"
+        }
+      ],
+      "preLaunchTask": "Compilar PvZ (Debug)",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Jugar PvZ 16:10 (tablet)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
+      "cwd": "${workspaceFolder}/build/Debug",
+      "environment": [
+        {
+          "name": "PVZ_ASPECT",
+          "value": "16:10"
+        }
+      ],
+      "preLaunchTask": "Compilar PvZ (Debug)",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Jugar PvZ 4:3 (iPad)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Debug/pvz-portable.exe",
+      "cwd": "${workspaceFolder}/build/Debug",
+      "environment": [
+        {
+          "name": "PVZ_ASPECT",
+          "value": "4:3"
+        }
+      ],
       "preLaunchTask": "Compilar PvZ (Debug)",
       "console": "integratedTerminal"
     }

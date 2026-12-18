@@ -52,6 +52,10 @@ public:
 	float					mScaleOrigX;
 	float					mScaleOrigY;
 	Rect					mClipRect;
+	// Area completa a la que regresa ClearClipRect (y con la que se intersecta
+	// SetClipRect). Normalmente es la imagen destino; en el patio estirado es el
+	// rango visible del mundo, que no coincide con la pantalla.
+	Rect					mFullClipRect;
 	Color					mColor;
 	_Font*					mFont;
 	int						mDrawMode;

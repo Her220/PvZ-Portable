@@ -80,17 +80,23 @@
 // El recorte (clip) de Graphics se compara contra las coordenadas antes de la
 // proyeccion, asi que tambien se ajusta al rango visible de cada vista; si no,
 // lo que queda en x < 0 (por ejemplo la franja de los avisos) se recortaba.
+// Tambien cambia mFullClipRect: el codigo original llama ClearClipRect() (por
+// ejemplo al terminar de dibujar cada zombi) y eso regresaba el recorte a la
+// pantalla (0..mWidth), que en el mundo cortaba todo en x = mWidth en pantallas
+// mas angostas que el patio completo.
 struct BoardViewScope
 {
 	LawnApp* mApp;
 	Graphics* mG;
 	Rect mOldClip;
-	BoardViewScope(LawnApp* theApp, Graphics* g) : mApp(theApp), mG(g), mOldClip(g->mClipRect)
+	Rect mOldFullClip;
+	BoardViewScope(LawnApp* theApp, Graphics* g) : mApp(theApp), mG(g), mOldClip(g->mClipRect), mOldFullClip(g->mFullClipRect)
 	{
 		mApp->BeginBoardView();
 		mG->mClipRect = Rect(mApp->BoardViewLeft(), mOldClip.mY, mApp->BoardViewWidth(), mOldClip.mHeight);
+		mG->mFullClipRect = mG->mClipRect;
 	}
-	~BoardViewScope() { mG->mClipRect = mOldClip; mApp->EndBoardView(); }
+	~BoardViewScope() { mG->mClipRect = mOldClip; mG->mFullClipRect = mOldFullClip; mApp->EndBoardView(); }
 };
 
 // Dibuja un elemento del HUD sin estirar, anclado a la pantalla real, y al
@@ -100,12 +106,14 @@ struct HudViewScope
 	LawnApp* mApp;
 	Graphics* mG;
 	Rect mOldClip;
-	HudViewScope(LawnApp* theApp, Graphics* g, int theAnchor) : mApp(theApp), mG(g), mOldClip(g->mClipRect)
+	Rect mOldFullClip;
+	HudViewScope(LawnApp* theApp, Graphics* g, int theAnchor) : mApp(theApp), mG(g), mOldClip(g->mClipRect), mOldFullClip(g->mFullClipRect)
 	{
 		mApp->BeginHudView(theAnchor);
 		mG->mClipRect = Rect(-mApp->HudOffsetX(theAnchor), mOldClip.mY, mApp->mWidth, mOldClip.mHeight);
+		mG->mFullClipRect = mG->mClipRect;
 	}
-	~HudViewScope() { mG->mClipRect = mOldClip; mApp->BeginBoardView(); }
+	~HudViewScope() { mG->mClipRect = mOldClip; mG->mFullClipRect = mOldFullClip; mApp->BeginBoardView(); }
 };
 
 constexpr const int ZOMBIE_COUNTDOWN_FIRST_WAVE = 1800;
@@ -5208,7 +5216,7 @@ void Board::ZombiesWon(Zombie* theZombie)
 	mApp->PlaySample(Sexy::SOUND_LOSEMUSIC);
 
 	ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIES_WON, true);
-	Reanimation* aReanim = mApp->AddReanimation(-BOARD_OFFSET, 0, MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0), ReanimationType::REANIM_ZOMBIES_WON);
+	Reanimation* aReanim = mApp->AddReanimation(-mX, 0, MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0), ReanimationType::REANIM_ZOMBIES_WON); // original -BOARD_OFFSET: compensa la camara
 	aReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
 	aReanim->GetTrackInstanceByName("fullscreen")->mTrackColor = Color::Black;
 	aReanim->SetFramesForLayer("anim_screen");

@@ -69,6 +69,7 @@ public:
 	void                    CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion);
 	void                    MouseDown(int x, int y, int theClickCount);
 	bool                    MouseHitTest(int theX, int theY, HitResult* theHitResult);
+	bool                    UsesNativeScale();
 	void                    Die();
 	void                    StartFade();
 	void                    Update();

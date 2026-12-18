@@ -807,35 +807,38 @@ SeedType Coin::GetFinalSeedPacketType()
 	return SeedType::SEED_NONE;
 }
 
-// Los paquetes de semillas que caen (Its Raining Seeds, premios) son iconos de
-// interfaz: se dibujan a su resolucion original en su lugar del patio estirado.
+// Soles, monedas, paquetes de semillas y premios son objetos para recoger: se
+// dibujan a su resolucion original (sin el estirado del patio) en su lugar del
+// patio. Coin::MouseHitTest usa el mismo tamano para que el clic coincida.
 struct NativeCoinScope
 {
 	LawnApp* mApp;
 	Graphics* mG;
 	Rect mOldClip;
+	Rect mOldFullClip;
 	bool mActive;
-	NativeCoinScope(LawnApp* theApp, Graphics* g, float theBoardX, bool theActive) : mApp(theApp), mG(g), mOldClip(g->mClipRect), mActive(theActive)
+	NativeCoinScope(LawnApp* theApp, Graphics* g, float theBoardX, bool theActive) : mApp(theApp), mG(g), mOldClip(g->mClipRect), mOldFullClip(g->mFullClipRect), mActive(theActive)
 	{
 		if (!mActive)
 			return;
 		// El recorte pasa a ser la pantalla completa en esta proyeccion
 		float aLeft = mApp->BeginNativeBoardView(theBoardX);
 		mG->mClipRect = Rect(static_cast<int>(aLeft), mOldClip.mY, mApp->mWidth, mOldClip.mHeight);
+		mG->mFullClipRect = mG->mClipRect;
 	}
 	~NativeCoinScope()
 	{
 		if (!mActive)
 			return;
 		mG->mClipRect = mOldClip;
+		mG->mFullClipRect = mOldFullClip;
 		mApp->BeginBoardView();
 	}
 };
 
 void Coin::Draw(Graphics* g)
 {
-	bool aIsSeedPacket = mType == CoinType::COIN_USABLE_SEED_PACKET || mType == CoinType::COIN_FINAL_SEED_PACKET;
-	NativeCoinScope aNative(mApp, g, g->mTransX + mPosX + mWidth / 2.0f, aIsSeedPacket && mBoard != nullptr && !mApp->IsCenteredBoard());
+	NativeCoinScope aNative(mApp, g, g->mTransX + mPosX + mWidth / 2.0f, UsesNativeScale());
 
 	g->SetColor(GetColor());
 	if (mType == CoinType::COIN_DIAMOND)
@@ -1446,8 +1449,20 @@ void Coin::Die()
 	AttachmentDie(mAttachmentID);
 }
 
+bool Coin::UsesNativeScale()
+{
+	return mBoard != nullptr && !mApp->IsCenteredBoard() && mApp->BoardViewWidth() != mApp->mWidth;
+}
+
 bool Coin::MouseHitTest(int theX, int theY, HitResult* theHitResult)
 {
+	// Se dibuja sin estirar alrededor de su centro: se pasa el clic a esa misma escala
+	if (UsesNativeScale())
+	{
+		float aCenterX = mPosX + mWidth / 2.0f;
+		theX = static_cast<int>(aCenterX + (theX - aCenterX) * mApp->mWidth / static_cast<float>(mApp->BoardViewWidth()));
+	}
+
 	int aOffsetY = 0;
 	if (mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_AWARD_PRESENT || IsPresentWithAdvice())
 	{

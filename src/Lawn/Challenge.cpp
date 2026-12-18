@@ -2138,6 +2138,7 @@ void Challenge::DrawSlotMachine(Graphics* g)
 	// La palanca va pegada a la barra de semillas: se dibuja con la vista del HUD
 	// (sin estirar, anclada a la izquierda) y luego se regresa a la vista del patio.
 	gBoardParent.mClipRect = Rect(-mApp->HudOffsetX(LawnApp::HUD_ANCHOR_LEFT), gBoardParent.mClipRect.mY, mApp->mWidth, gBoardParent.mClipRect.mHeight);
+	gBoardParent.mFullClipRect = gBoardParent.mClipRect;
 	mApp->BeginHudView(LawnApp::HUD_ANCHOR_LEFT);
 	mApp->ReanimationGet(mReanimChallenge)->Draw(&gBoardParent);
 	mApp->BeginBoardView();
