@@ -2093,7 +2093,7 @@ bool ZenGarden::MouseDownZenGarden(int x, int y, int theClickCount, HitResult* t
 			mBoard->GetZenButtonRect(GameObjectType::OBJECT_TYPE_WHEELBARROW, aButtonRect);
 
 			PottedPlant* aPottedPlant = GetPottedPlantInWheelbarrow();
-            if (aButtonRect.Contains(mBoard->BoardLocalToHudX(x, LawnApp::HUD_ANCHOR_LEFT), y) && aPottedPlant)
+			if (aButtonRect.Contains(mBoard->BoardLocalToHudX(x, LawnApp::HUD_ANCHOR_LEFT), y) && aPottedPlant)
 			{
 				mBoard->ClearCursor();
 				mBoard->mCursorObject->mType = aPottedPlant->mSeedType;
@@ -2111,7 +2111,7 @@ bool ZenGarden::MouseDownZenGarden(int x, int y, int theClickCount, HitResult* t
 			mBoard->GetZenButtonRect(GameObjectType::OBJECT_TYPE_WHEELBARROW, aButtonRect);
 
 			Plant* aPlant = mBoard->mPlants.DataArrayTryToGet(mBoard->mCursorObject->mGlovePlantID);
-            if (aPlant && aButtonRect.Contains(mBoard->BoardLocalToHudX(x, LawnApp::HUD_ANCHOR_LEFT), y) && GetPottedPlantInWheelbarrow() == nullptr)
+			if (aPlant && aButtonRect.Contains(mBoard->BoardLocalToHudX(x, LawnApp::HUD_ANCHOR_LEFT), y) && GetPottedPlantInWheelbarrow() == nullptr)
 			{
 				MouseDownWithEmptyWheelBarrow(aPlant);
 				mBoard->ClearCursor();

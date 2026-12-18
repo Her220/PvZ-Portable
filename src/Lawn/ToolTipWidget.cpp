@@ -23,6 +23,8 @@
 #include "../Resources.h"
 #include "ToolTipWidget.h"
 #include "../GameConstants.h"
+#include "../LawnApp.h"
+#include "widget/WidgetManager.h"
 #include "../PvzpLib/PvzpCommon.h"
 #include "graphics/Font.h"
 #include "../PvzpLib/PvzpStringFile.h"
@@ -177,9 +179,12 @@ void ToolTipWidget::Draw(Graphics* g)
 	{
 		aPosX -= mWidth / 2;
 	}
-	if (mMinLeft - g->mTransX > aPosX)  // aPosX + g->mTransX < mMinLeft
+	// mMinLeft es una x de la pantalla: se pasa al espacio de la vista actual (en el
+	// patio estirado y en el HUD anclado no coinciden). En 4:3 queda igual al original.
+	int aMinLeft = g->mClipRect.mX + mMinLeft * g->mClipRect.mWidth / std::max(1, gLawnApp->mWidgetManager->mWidth);
+	if (aMinLeft - g->mTransX > aPosX)  // aPosX + g->mTransX < aMinLeft
 	{
-		aPosX = mMinLeft - static_cast<int>(g->mTransX);
+		aPosX = aMinLeft - static_cast<int>(g->mTransX);
 	}
 	else if (aPosX + mWidth + g->mTransX > g->mClipRect.mX + g->mClipRect.mWidth)
 	{

@@ -464,7 +464,7 @@ GameOverDialog::GameOverDialog(const std::string& theMessage, bool theShowChalle
 	mClip = false;
 
 	mMenuButton = MakeButton(1, this, "[MAIN_MENU_BUTTON]");
-    mMenuButton->Resize(mApp->mWidgetManager->mWidth - (BOARD_WIDTH - 635) - mX, -10 - mY, 163, 46); // esquina superior derecha real (antes 635 fijo)
+	mMenuButton->Resize(mApp->mWidgetManager->mWidth - (BOARD_WIDTH - 635) - mX, -10 - mY, 163, 46); // esquina superior derecha real (antes 635 fijo)
 
 	gLawnApp->mBoard->mShowShovel = false;
 	gLawnApp->mBoard->mMenuButton->mBtnNoDraw = true;
@@ -536,6 +536,6 @@ void GameOverDialog::MouseDrag(int x, int y)
 	LawnDialog::MouseDrag(x, y);
 	if (mMenuButton)
 	{
-        mMenuButton->Resize(mApp->mWidgetManager->mWidth - (BOARD_WIDTH - 635) - mX, -10 - mY, 163, 46); // esquina superior derecha real (antes 635 fijo)
+		mMenuButton->Resize(mApp->mWidgetManager->mWidth - (BOARD_WIDTH - 635) - mX, -10 - mY, 163, 46); // esquina superior derecha real (antes 635 fijo)
 	}
 }
