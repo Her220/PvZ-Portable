@@ -104,7 +104,7 @@ public:
 	std::unique_ptr<LevelStats>		mLastLevelStats;
 	std::atomic<bool>					mCloseRequest;
 	uint32_t						mAppCounter;
-	int								mBoardViewWidth;		// Ancho visible del patio en unidades del mundo (BOARD_WIDTH..WIDE_BOARD_WIDTH)
+	int								mBoardViewWidth;		// Ancho visible del patio en unidades del mundo (BOARD_WIDTH..BOARD_VIEW_MAX_WIDTH)
 	std::unique_ptr<Music>			mMusic;
 	ReanimationID					mCrazyDaveReanimID;
 	CrazyDaveState					mCrazyDaveState;
@@ -217,6 +217,7 @@ public:
 	bool							IsCenteredBoard() const;
 	int								BoardViewWidth() const;
 	int								BoardViewLeft() const;
+	int								HiddenHouseWidth() const;
 	int								ScreenToBoardX(int theScreenX) const;
 	int								BoardMouseX() const;
 	int								BoardMouseY() const;

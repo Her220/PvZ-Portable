@@ -138,9 +138,9 @@ LawnApp::LawnApp()
 	mCloseRequest = false;
 	// Valores iniciales; el tamano real se calcula en ComputeLogicalSize()
 	// a partir de la pantalla del dispositivo, antes de crear la ventana.
-	mWidth = WIDE_BOARD_WIDTH;
+	mWidth = BOARD_VIEW_MAX_WIDTH;
 	mHeight = BOARD_HEIGHT;
-	mBoardViewWidth = WIDE_BOARD_WIDTH;
+	mBoardViewWidth = BOARD_VIEW_MAX_WIDTH;
 	mFullscreenBits = 32;
 	mAppCounter = 0;
 	mAppRandSeed = static_cast<int>(time(nullptr));
@@ -372,7 +372,7 @@ void LawnApp::MakeNewBoard()
 	KillBoard();
 	mBoard = new Board(this);
 	UpdateUILayout();
-	mBoard->Resize(0, 0, std::max<int>(mWidth, WIDE_BOARD_WIDTH), mHeight);
+	mBoard->Resize(0, 0, mWidth, mHeight);
 	mWidgetManager->AddWidget(mBoard);
 	mWidgetManager->BringToBack(mBoard);
 	mWidgetManager->SetFocus(mBoard);
@@ -1840,14 +1840,15 @@ void LawnApp::ComputeLogicalSize()
 
 	// Entre 4:3 (800) y el ancho total de la imagen del fondo (1400).
 	int aWidth = (int)std::lround(BOARD_HEIGHT * anAspect);
-	aWidth = std::clamp(aWidth, BOARD_WIDTH, BOARD_IMAGE_WIDTH_OFFSET);
+	aWidth = std::clamp(aWidth, BOARD_WIDTH, BOARD_BACKGROUND_WIDTH);
 
 	mWidth = aWidth;
 	mHeight = BOARD_HEIGHT;
 
-	// El patio muestra a lo mucho WIDE_BOARD_WIDTH (1020) del mundo. En pantallas
-	// mas angostas se ve menos casa; en mas anchas se estira para llenar.
-	mBoardViewWidth = std::clamp(aWidth, BOARD_WIDTH, WIDE_BOARD_WIDTH);
+	// El patio muestra a lo mucho BOARD_VIEW_MAX_WIDTH (1020) del mundo: la casa
+	// completa y el patio. En pantallas mas angostas se ve menos casa; en mas
+	// anchas se estira para llenar.
+	mBoardViewWidth = std::clamp(aWidth, BOARD_WIDTH, BOARD_VIEW_MAX_WIDTH);
 #endif
 }
 
@@ -1868,11 +1869,22 @@ int LawnApp::BoardViewWidth() const
 	return IsCenteredBoard() ? mWidth : mBoardViewWidth;
 }
 
+// Borde izquierdo de la vista: el derecho siempre es el del juego original
+// (WIDE_BOARD_WIDTH, 800), asi que en pantallas anchas es negativo y deja ver
+// la casa (hasta -BOARD_OFFSET).
 int LawnApp::BoardViewLeft() const
 {
 	if (IsCenteredBoard())
 		return -(mWidth - BOARD_WIDTH) / 2;
 	return WIDE_BOARD_WIDTH - mBoardViewWidth;
+}
+
+// Cuanto de la casa queda fuera de la vista a la izquierda: 220 en 4:3 (como el
+// original), 0 si la casa cabe completa. Es lo que la camara se mueve al inicio
+// del nivel y al perder para mostrarla.
+int LawnApp::HiddenHouseWidth() const
+{
+	return BOARD_OFFSET + BoardViewLeft();
 }
 
 int LawnApp::ScreenToBoardX(int theScreenX) const

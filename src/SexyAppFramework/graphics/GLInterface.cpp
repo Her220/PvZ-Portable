@@ -1240,17 +1240,17 @@ void GLInterface::UpdateViewport()
 
 	vw = width; vh = height;
 
-    // Letterbox al ratio del lienzo logico (mWidth x mHeight), que ya se calculo
-    // a partir de la pantalla del dispositivo. Solo aparecen barras si la ventana
-    // no tiene ese mismo ratio (por ejemplo, al redimensionarla en PC).
-    if ((long long)width * mHeight > (long long)height * mWidth)
+	// Letterbox al ratio del lienzo logico (mWidth x mHeight), que ya se calculo
+	// a partir de la pantalla del dispositivo. Solo aparecen barras si la ventana
+	// no tiene ese mismo ratio (por ejemplo, al redimensionarla en PC).
+	if ((long long)width * mHeight > (long long)height * mWidth)
 	{
-        vw = (int)((long long)height * mWidth / mHeight);
+		vw = (int)((long long)height * mWidth / mHeight);
 		vx = (width - vw) / 2;
 	}
-    else if ((long long)width * mHeight < (long long)height * mWidth)
+	else if ((long long)width * mHeight < (long long)height * mWidth)
 	{
-        vh = (int)((long long)width * mHeight / mWidth);
+		vh = (int)((long long)width * mHeight / mWidth);
 		vy = (height - vh) / 2;
 	}
 

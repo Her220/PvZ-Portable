@@ -138,7 +138,7 @@ void CutScene::PlaceAZombie(ZombieType theZombieType, int theGridX, int theGridY
 
 	Zombie* aZombie = mBoard->AddZombieInRow(theZombieType, theGridY, -2);
 	PVZP_ASSERT(aZombie);
-	aZombie->mPosX = theGridX * 56 + 830 + WORLD_OFFSET_X; // original 830
+	aZombie->mPosX = theGridX * 56 + 830;
 	aZombie->mPosY = theGridY * 90 + 70;
 	if (theGridX % 2 == 1)
 	{
@@ -184,14 +184,14 @@ void CutScene::PlaceAZombie(ZombieType theZombieType, int theGridX, int theGridY
 	{
 		aZombie->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, 0, 0);
 		aZombie->mRow = 0;
-		aZombie->mPosX = theGridX * 50.0f + 950.0f + WORLD_OFFSET_X; // original 950
+		aZombie->mPosX = theGridX * 50.0f + 950.0f;
 		aZombie->mPosY = 50.0f;
 	}
 	else if (theZombieType == ZombieType::ZOMBIE_BOBSLED)
 	{
 		aZombie->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN, 0, 1000);
 		aZombie->mRow = 0;
-		aZombie->mPosX = 1105.0f + WORLD_OFFSET_X; // original 1105
+		aZombie->mPosX = 1105.0f;
 		aZombie->mPosY = 480.0f;
 	}
 }
@@ -854,7 +854,7 @@ void CutScene::StartLevelIntro()
 
 	if (IsScrolledLeftAtStart())
 	{
-		mBoard->Move(mApp->BoardViewLeft(), 0); // original 220: empieza mostrando la casa (borde izquierdo del fondo)
+		mBoard->Move(mApp->HiddenHouseWidth(), 0); // original 220: empieza mostrando la casa completa
 	}
 	if (IsNonScrollingCutscene() && mCrazyDaveTime == 0)
 	{
@@ -946,7 +946,7 @@ void CutScene::CancelIntro()
 		mCutsceneTime = TimeSeedChoserSlideOnEnd + mCrazyDaveTime - 20;
 		if (!IsNonScrollingCutscene())
 		{
-			mBoard->Move(WIDE_BOARD_WIDTH - BOARD_IMAGE_WIDTH_OFFSET, 0);
+			mBoard->Move(WIDE_BOARD_WIDTH - BOARD_IMAGE_WIDTH_OFFSET, 0); // original mApp->mWidth (800): ahora el lienzo puede ser mas ancho
 		}
 		if (mBoard->mAdvice->mMessageStyle == MessageStyle::MESSAGE_STYLE_HOUSE_NAME)
 		{
@@ -1109,14 +1109,14 @@ void CutScene::AnimateBoard()
 	}
 
 	// Pan the board right
-	int aBoardOffset = IsScrolledLeftAtStart() ? mApp->BoardViewLeft() : 0; // original BOARD_OFFSET (220): lo que falta para ver la casa
+	int aBoardOffset = IsScrolledLeftAtStart() ? mApp->HiddenHouseWidth() : 0; // original BOARD_OFFSET: lo que falta para ver la casa
 	if (mCutsceneTime <= aTimePanRightStart)
 	{
 		mBoard->Move(aBoardOffset, 0);
 	}
 	if (mCutsceneTime > aTimePanRightStart && mCutsceneTime <= aTimePanRightEnd)
 	{
-		int aPanOffset = CalcPosition(aTimePanRightStart, aTimePanRightEnd, -aBoardOffset, BOARD_IMAGE_WIDTH_OFFSET - WIDE_BOARD_WIDTH);
+		int aPanOffset = CalcPosition(aTimePanRightStart, aTimePanRightEnd, -aBoardOffset, BOARD_IMAGE_WIDTH_OFFSET - WIDE_BOARD_WIDTH); // original mApp->mWidth (800)
 		mBoard->Move(-aPanOffset, 0);
 	}
 
@@ -1146,7 +1146,7 @@ void CutScene::AnimateBoard()
 	// Pan the board left
 	if (mCutsceneTime > aTimePanLeftStart)
 	{
-		int aPanOffset = CalcPosition(aTimePanLeftStart, aTimePanLeftEnd, BOARD_IMAGE_WIDTH_OFFSET - WIDE_BOARD_WIDTH, 0);
+		int aPanOffset = CalcPosition(aTimePanLeftStart, aTimePanLeftEnd, BOARD_IMAGE_WIDTH_OFFSET - WIDE_BOARD_WIDTH, 0); // original mApp->mWidth (800)
 		mBoard->Move(-aPanOffset, 0);
 	}
 
@@ -1185,22 +1185,22 @@ void CutScene::AnimateBoard()
 			mApp->PlayFoley(FoleyType::FOLEY_DIGGER);
 			if (mBoard->mLevel == 1)
 			{
-				mApp->AddReanimation(0 + WORLD_OFFSET_X, 0, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
-				mApp->AddPvzpParticle(35 + WORLD_OFFSET_X, 348, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(0, 0, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
+				mApp->AddPvzpParticle(35, 348, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
 			}
 			else if (mBoard->mLevel == 2)
 			{
-				mApp->AddReanimation(0 + WORLD_OFFSET_X, -102, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
-				mApp->AddReanimation(0 + WORLD_OFFSET_X, 111, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
-				mApp->AddPvzpParticle(35 + WORLD_OFFSET_X, 246, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
-				mApp->AddPvzpParticle(35 + WORLD_OFFSET_X, 459, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(0, -102, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
+				mApp->AddReanimation(0, 111, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
+				mApp->AddPvzpParticle(35, 246, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddPvzpParticle(35, 459, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
 			}
 			else if (mBoard->mLevel == 4)
 			{
-				mApp->AddReanimation(-3 + WORLD_OFFSET_X, -198, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
-				mApp->AddReanimation(-3 + WORLD_OFFSET_X, 203, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
-				mApp->AddPvzpParticle(32 + WORLD_OFFSET_X, 150, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
-				mApp->AddPvzpParticle(32 + WORLD_OFFSET_X, 511, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(-3, -198, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
+				mApp->AddReanimation(-3, 203, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL);
+				mApp->AddPvzpParticle(32, 150, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddPvzpParticle(32, 511, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
 			}
 		}
 
@@ -1239,7 +1239,7 @@ void CutScene::AnimateBoard()
 				if (aLawnMower)
 				{
 					aLawnMower->mVisible = true;
-					aLawnMower->mPosX = CalcPosition(aTimeLawnMowerStart, aTimeLawnMowerStart + TimeLawnMowerDuration, -80 + WORLD_OFFSET_X, -21 + WORLD_OFFSET_X); // original -80 y -21 (antes 130 y 189)
+					aLawnMower->mPosX = CalcPosition(aTimeLawnMowerStart, aTimeLawnMowerStart + TimeLawnMowerDuration, -80, -21);
 				}
 			}
 		}
@@ -1447,7 +1447,7 @@ void CutScene::UpdateZombiesWon()
 {
 	if (mCutsceneTime > LostTimePanRightStart && mCutsceneTime <= LostTimePanRightEnd)
 	{
-		mBoard->Move(CalcPosition(LostTimePanRightStart, LostTimePanRightEnd, 0, mApp->BoardViewLeft()), 0); // original BOARD_OFFSET: la camara va a la casa
+		mBoard->Move(CalcPosition(LostTimePanRightStart, LostTimePanRightEnd, 0, mApp->HiddenHouseWidth()), 0); // original BOARD_OFFSET: la camara va a la casa
 	}
 
 	if (mCutsceneTime == LostTimeBrainGraphicStart - 400 || mCutsceneTime == LostTimeBrainGraphicStart - 900)
@@ -1725,7 +1725,7 @@ void CutScene::ClearUpsellBoard()
 	for (int i = 0; i < MAX_GRID_SIZE_Y; i++)
 	{
 		mBoard->mIceTimer[i] = 0;
-		mBoard->mIceMinX[i] = BOARD_ICE_START; // "sin hielo" (antes BOARD_WIDTH)
+		mBoard->mIceMinX[i] = BOARD_WIDTH;
 	}
 
 	mBoard->mZombies.DataArrayFreeAll();
@@ -2073,8 +2073,8 @@ void CutScene::UpdateUpsell()
 	{
 		if (!mCrazyDaveCountDown)
 		{
-			mBoard->mStoreButton->Resize(510, 420, 210, 46); //cambiar 
-			mBoard->mMenuButton->Resize(510, 480, 210, 46); //cambiar
+			mBoard->mStoreButton->Resize(510, 420, 210, 46);
+			mBoard->mMenuButton->Resize(510, 480, 210, 46);
 			mBoard->mMenuButton->mBtnNoDraw = false;
 			mBoard->mStoreButton->mBtnNoDraw = false;
 		}
@@ -2212,7 +2212,7 @@ void CutScene::DrawUpsell(Graphics* g)
 
 void CutScene::UpdateIntro()
 {
-	mBoard->Move(-PvzpAnimateCurve(TimeIntro_PanRightStart, TimeIntro_PanRightEnd, mCutsceneTime, 0, 100, PvzpCurves::CURVE_LINEAR), 0);
+	mBoard->Move(-PvzpAnimateCurve(TimeIntro_PanRightStart, TimeIntro_PanRightEnd, mCutsceneTime, -std::min(100, mApp->HiddenHouseWidth()), 100, PvzpCurves::CURVE_LINEAR), 0); // original -100: sin pasar del borde izquierdo del fondo
 
 	if (mCutsceneTime == 10)
 	{
@@ -2248,7 +2248,7 @@ void CutScene::DrawIntro(Graphics* g)
 	if (mCutsceneTime <= TimeIntro_PanRightStart || mCutsceneTime > TimeIntro_FadeOutEnd)
 	{
 		g->SetColor(Color::Black);
-		g->FillRect(mApp->BoardViewLeft() - mBoard->mX, -mBoard->mY, mApp->BoardViewWidth(), BOARD_HEIGHT); //cambiado desde BOARD_WIDTH a mApp->mWidth para el corte negro de la presentacion
+		g->FillRect(mApp->BoardViewLeft() - mBoard->mX, -mBoard->mY, mApp->BoardViewWidth(), BOARD_HEIGHT); // toda la vista del patio (antes 800 de ancho)
 	}
 
 	// Draw the "PopCap Games presents" text
@@ -2275,8 +2275,8 @@ void CutScene::DrawIntro(Graphics* g)
 	{
 		float aScale = PvzpAnimateCurveFloat(TimeIntro_LogoStart, TimeIntro_LogoEnd, mCutsceneTime, 5, 1, PvzpCurves::CURVE_EASE_OUT);
 		float aCenter = aScale * 0.5;
-		int aOffsetX = mApp->BoardViewLeft() + mApp->BoardViewWidth() / 2 - mBoard->mX, aOffsetY = BOARD_HEIGHT / 2 - mBoard->mY; //cambiado desde BOARD_WIDTH para centrar LOGO PVZ INTRO
-		Rect aRect(aOffsetX - mApp->BoardViewWidth() * aCenter, aOffsetY - 75 * aScale, mApp->BoardViewWidth() * aScale, 150 * aScale); // cambiado para extender la barra semitransparente del logo PVZ INTRO
+		int aOffsetX = mApp->BoardViewLeft() + mApp->BoardViewWidth() / 2 - mBoard->mX, aOffsetY = BOARD_HEIGHT / 2 - mBoard->mY; // centro de la vista del patio
+		Rect aRect(aOffsetX - mApp->BoardViewWidth() * aCenter, aOffsetY - 75 * aScale, mApp->BoardViewWidth() * aScale, 150 * aScale); // franja del logo a todo lo ancho de la vista
 		g->SetColor(Color(0, 0, 0, 128));
 		g->FillRect(aRect);
 		Image* aImage = IMAGE_PVZ_LOGO;

@@ -271,7 +271,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if (mPosX > WIDE_BOARD_WIDTH || mPosX + mWidth < 0.0f)
+	if (mPosX > WIDE_BOARD_WIDTH || mPosX + mWidth < std::min(0, mApp->BoardViewLeft())) // original 0: en pantallas anchas siguen hasta salir de la vista
 	{
 		Die();
 		return;

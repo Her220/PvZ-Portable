@@ -33,7 +33,7 @@ void LawnMower::LawnMowerInitialize(int theRow)
 {
 	mApp = (LawnApp*)gSexyAppBase;
 	mRow = theRow;
-    mPosX = -160.0f + WORLD_OFFSET_X; // original -160 (antes 50 = -160 + 210)
+	mPosX = -160.0f;
 	mBoard = mApp->mBoard;
 	mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, theRow, 0);
 	mPosY = mBoard->GetPosYBasedOnRow(mPosX + 40.0f, theRow) + 23.0f;
@@ -89,7 +89,7 @@ void LawnMower::LawnMowerInitialize(int theRow)
 void LawnMower::UpdatePool()
 {
 	bool isPoolRange = false;
-    if (mPosX > 26.0f + WORLD_OFFSET_X && mPosX < 660.0f + WORLD_OFFSET_X) // original 26 y 660 (antes 236 y 870)
+	if (mPosX > 26.0f && mPosX < 660.0f)
 	{
 		isPoolRange = true;
 	}
@@ -192,7 +192,7 @@ void LawnMower::Update()
 	if (mMowerState == LawnMowerState::MOWER_ROLLING_IN)
 	{
 		mRollingInCounter++;
-		mPosX = PvzpAnimateCurveFloat(0, 100, mRollingInCounter, -160.0f + WORLD_OFFSET_X, -21.0f + WORLD_OFFSET_X, PvzpCurves::CURVE_EASE_IN_OUT);
+		mPosX = PvzpAnimateCurveFloat(0, 100, mRollingInCounter, -160.0f, -21.0f, PvzpCurves::CURVE_EASE_IN_OUT);
 		if (mRollingInCounter == 100)
 		{
 			mMowerState = LawnMowerState::MOWER_READY;
@@ -257,7 +257,7 @@ void LawnMower::Update()
 	{
 		UpdatePool();
 	}
-    if (mMowerType == LawnMowerType::LAWNMOWER_LAWN && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mPosX > 50.0f + WORLD_OFFSET_X) // original 50 (antes 260)
+	if (mMowerType == LawnMowerType::LAWNMOWER_LAWN && mBoard->mPlantRow[mRow] == PlantRowType::PLANTROW_POOL && mPosX > 50.0f)
 	{
 		Reanimation* aSplashReanim = mApp->AddReanimation(mPosX, mPosY + 25.0f, mRenderOrder + 1, ReanimationType::REANIM_SPLASH);
 		aSplashReanim->OverrideScale(1.2f, 0.8f);
@@ -418,8 +418,8 @@ void LawnMower::SquishMower()
 
 Rect LawnMower::GetLawnMowerAttackRect()
 {
-    return Rect(mPosX, mPosY, 50, 80); // 50 original, se movio a 250 para aumentate el rango de ataque del cortacesped
-}//comprobar que llega el 300
+	return Rect(mPosX, mPosY, 50, 80);
+}
 
 void LawnMower::EnableSuperMower([[maybe_unused]] bool theEnable) // Is theEnable being unused a bug?
 {

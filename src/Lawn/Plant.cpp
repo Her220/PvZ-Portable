@@ -2077,7 +2077,7 @@ void Plant::UpdateMagnetShroom()
 			if (aZombie->IsDeadOrDying())
 				continue;
 
-            if (aZombieRect.mX > WIDE_BOARD_WIDTH || aDiffY > 2 || aDiffY < -2) // antes BOARD_WIDTH
+			if (aZombieRect.mX > BOARD_WIDTH || aDiffY > 2 || aDiffY < -2)
 				continue;
 
 			if (aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
@@ -2371,7 +2371,7 @@ void Plant::UpdateBowling()
 		}
 
 		mX -= aSpeed;
-        if (mX > WIDE_BOARD_WIDTH) // antes 800: las nueces desaparecian antes del borde
+		if (mX > 800)
 			Die();
 	}
 
@@ -5183,7 +5183,7 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
 	case SeedType::SEED_FUMESHROOM:     aRect = Rect(mX + 60,       mY,             340,                mHeight);               break;
 	case SeedType::SEED_GLOOMSHROOM:    aRect = Rect(mX - 80,       mY - 80,        240,                240);                   break;
 	case SeedType::SEED_TANGLEKELP:     aRect = Rect(mX,            mY,             mWidth,             mHeight);               break;
-    case SeedType::SEED_CATTAIL:        aRect = Rect(-BOARD_WIDTH,  -BOARD_HEIGHT,  BOARD_WIDTH + BOARD_IMAGE_WIDTH_OFFSET, BOARD_HEIGHT * 2); break; // antes llegaba solo a x=800
+	case SeedType::SEED_CATTAIL:        aRect = Rect(-BOARD_WIDTH,  -BOARD_HEIGHT,  BOARD_WIDTH * 2,    BOARD_HEIGHT * 2);      break;
 	default:                            aRect = Rect(mX + 60,       mY,             BOARD_WIDTH,        mHeight);               break;
 	}
 

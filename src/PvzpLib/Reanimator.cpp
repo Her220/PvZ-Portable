@@ -688,7 +688,7 @@ bool Reanimation::DrawTrack(Graphics* g, int theTrackIndex, [[maybe_unused]] int
 	Rect aClipRect = g->mClipRect;
 	if (aTrackInstance->mIgnoreClipRect)
 	{
-		// Sin recorte: area amplia (antes 800x600 cortaba, por ejemplo, el agua de los zombis en la alberca mas alla de x=800)
+		// Sin recorte: area amplia (antes 0..800 x 0..600; en pantallas anchas tambien se ve la casa, a la izquierda de x = 0)
 		aClipRect = Rect(-BOARD_IMAGE_WIDTH_OFFSET, -BOARD_HEIGHT, BOARD_IMAGE_WIDTH_OFFSET * 3, BOARD_HEIGHT * 3);
 	}
 
