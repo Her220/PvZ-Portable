@@ -62,7 +62,13 @@ constexpr const int SURVIVAL_HARD_FLAGS = 10;
 
 // MODO DE PRUEBAS: desbloquea todos los modos (aventura terminada, minijuegos,
 // puzzles, supervivencia, todos los desafios) y da dinero infinito.
-// PONER EN false ANTES DE DISTRIBUIR.
+// Se enciende solo en compilaciones Debug (F5 en VS Code). Las Release, como los
+// APK y ejecutables de GitHub Actions, salen sin el. Para forzarlo en una Release,
+// compila con -DPVZ_FORCE_TEST_UNLOCK.
+#if !defined(NDEBUG) || defined(PVZ_FORCE_TEST_UNLOCK)
 constexpr const bool PVZ_TEST_UNLOCK_ALL = true;
+#else
+constexpr const bool PVZ_TEST_UNLOCK_ALL = false;
+#endif
 
 #endif
